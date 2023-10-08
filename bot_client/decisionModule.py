@@ -19,7 +19,7 @@ class DecisionModule:
         # Game state object to store the game information
         self.state = state
 
-    async def decision_loop(self) -> None:
+    async def decision_loop(self) -> str:
         """
         Decision loop for Pacbot
         """
@@ -36,8 +36,8 @@ class DecisionModule:
             # Replace this with the actual decisions for Pacbot
             await asyncio.sleep(1)
 
-            # Lock the game state
-            # self.state.unlock()
+            # Currently only moves right
+            return "d"
 
-            # Free up the event loop (a good chance to talk to the bot!)
-            await asyncio.sleep(1)
+            # Unlock the game state
+            # # self.state.unlock()

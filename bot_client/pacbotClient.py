@@ -69,11 +69,30 @@ class PacbotClient:
         # Connect to the websocket server
         await self.connect()
 
-        try:  # Try receiving messages indefinitely
-            if self._socket_open:
-                await asyncio.gather(self.recv_loop(), self.policy.decision_loop())
-        finally:  # Disconnect once the connection is over
-            await self.disconnect()
+        # TODO: Add a stop signal to this loop
+        while self._socket_open is True:
+            try:
+                completed_tasks, _ = await asyncio.wait(
+                    list(
+                        [
+                            asyncio.ensure_future(self.recv_loop()),
+                            asyncio.ensure_future(self.policy.decision_loop()),
+                        ]
+                    ),
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+
+                # TODO: Maybe change this to a soft check
+                assert len(completed_tasks) == 1
+
+                next_direction = await completed_tasks.pop()
+                self.connection.send(next_direction)
+
+            except Exception as e:
+                print("exception in PacbotClient.run()")
+                print(e)
+                await self.disconnect()
+                break
 
     async def connect(self) -> None:
         """
