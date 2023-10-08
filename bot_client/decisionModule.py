@@ -19,6 +19,58 @@ class DecisionModule:
         # Game state object to store the game information
         self.state = state
 
+    # Temporary function to organize bits of some code
+    def stuff(self):
+        self._are_frightened = any(ghost.is_scared() for ghost in self.state.ghosts)
+
+        if self.pacman == self._current_target:
+            self._current_target = None
+
+    # TODO: Implement this
+    def _should_skip_getting_move(self):
+        # Previously we were skipping if:
+        # The game is not initialized
+        # We are already getting a move
+        # The game is paused
+        pass
+
+    # TODO: Following is the old code. Re-implement this
+    def _find_nearest_scared_ghost(self):
+        pass
+
+        ghosts = [self.red, self.pink, self.orange, self.blue]
+        scared_ghosts = filter(lambda ghost: ghost.is_scared(), ghosts)
+
+        return min(
+            scared_ghosts, key=lambda ghost: self.pacman.distance_to(ghost.pos)
+        ).pos
+
+    # TODO: Following is the old code. Re-implement this
+    def _get_target(self):
+        pass
+
+        try:
+            if self._are_frightened is True:
+                self._current_target = self._find_nearest_ghost()
+            elif self._current_target is None:
+                self._current_target = self.grid.find_farthest_power_pellet(self.pacman)
+        except:  # noqa: E722
+            self._current_target = self.grid.find_closest_pellet(self.pacman)
+
+    # TODO: Following is the old code. Re-implement this
+    def _get_next_move(self):
+        pass
+        next_grid, direction = None, NextMove.STOP
+        self._getting_next_move = True
+
+        path = algo1(self.grid, self.pacman, self._current_target)
+        if path is not None and len(path) > 0:
+            next_grid = path[0]
+            direction = get_direction_from_next_move(self.pacman, next_grid)
+
+        self._getting_next_move = False
+        return next_grid, direction
+
     async def decision_loop(self) -> str:
         """
         Decision loop for Pacbot
@@ -40,3 +92,75 @@ class DecisionModule:
 
         # Unlock the game state
         # # self.state.unlock()
+
+
+"""
+import heapq
+from typing import List
+from util import Coordinate, Grid
+
+
+# Define a class to represent nodes in the grid
+class Node:
+    def __init__(self, position: Coordinate, parent=None):
+        self.position = position
+        self.parent = parent
+        self.g = 0  # Cost from start node to current node
+        self.h = 0  # Heuristic cost (estimated cost to reach goal)
+        self.f = 0  # Total cost: g + h
+
+    # heap sorting based on 'f' values
+    def __lt__(self, other):
+        return self.f < other.f
+
+
+# Calculate the Manhattan distance heuristic between two positions
+#  |x2 - x1| + |y2 - y1|
+def calc_heuristic(current: Coordinate, target: Coordinate):
+    return current.distance_to(target)
+
+
+# Find a path from start to target position using A* algorithm
+def algo1(grid: Grid, start: Coordinate, target: Coordinate) -> List[Coordinate]:
+    open_list: List[Node] = list()  # Priority queue for open nodes
+    closed_set = set()  # Set to store visited nodes
+
+    # Create the start node and initialize its costs
+    head = Node(start, None)
+    head.g = 0
+    head.h = calc_heuristic(start, target)
+    head.f = head.h
+
+    # Add the start node to open list
+    heapq.heappush(open_list, head)
+
+    while open_list:
+        curr = heapq.heappop(open_list)
+        # Get the node with the lowest f value
+
+        # Check if the current node is the target node
+        if curr.position == target:
+            path: List[Coordinate] = []
+            # Reconstruct the path by following parent pointers
+            while curr.position != start:
+                path.append(curr.position)
+                curr = curr.parent
+
+            path.reverse()
+            return path
+
+        closed_set.add(curr.position.as_tuple())
+
+        for neighbor in grid.get_valid_neighbors(curr.position):
+            if neighbor.as_tuple() in closed_set:
+                continue
+
+            node = Node(neighbor, curr)
+            node.g = curr.g + 1
+            node.h = calc_heuristic(neighbor, target)
+            node.f = node.g + node.h
+
+            heapq.heappush(open_list, node)
+
+    return None
+"""

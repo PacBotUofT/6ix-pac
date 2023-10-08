@@ -119,6 +119,10 @@ class Ghost:
         self.frightCycles = aux_info & 0xFF
         self.spawning = bool(aux_info >> 7)
 
+    # TODO: Implement this
+    def is_frightened(self):
+        pass
+
 
 class GameState:
     """
