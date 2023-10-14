@@ -119,9 +119,9 @@ class Ghost:
         self.frightCycles = aux_info & 0xFF
         self.spawning = bool(aux_info >> 7)
 
-    # TODO: Implement this
+    # TODO: Check if this is correct
     def is_frightened(self):
-        pass
+        return self.frightCycles > 0
 
 
 class GameState:

@@ -2,7 +2,7 @@
 import asyncio
 
 # Game state
-from gameState import GameState
+from gameState import GameState, Location
 
 
 class DecisionModule:
@@ -19,13 +19,6 @@ class DecisionModule:
         # Game state object to store the game information
         self.state = state
 
-    # Temporary function to organize bits of some code
-    def stuff(self):
-        self._are_frightened = any(ghost.is_scared() for ghost in self.state.ghosts)
-
-        if self.pacman == self._current_target:
-            self._current_target = None
-
     # TODO: Implement this
     def _should_skip_getting_move(self):
         # Previously we were skipping if:
@@ -34,16 +27,12 @@ class DecisionModule:
         # The game is paused
         pass
 
-    # TODO: Following is the old code. Re-implement this
-    def _find_nearest_scared_ghost(self):
-        pass
+    # Temporary function to organize bits of some code
+    def stuff(self):
+        self._are_frightened = any(ghost.is_scared() for ghost in self.state.ghosts)
 
-        ghosts = [self.red, self.pink, self.orange, self.blue]
-        scared_ghosts = filter(lambda ghost: ghost.is_scared(), ghosts)
-
-        return min(
-            scared_ghosts, key=lambda ghost: self.pacman.distance_to(ghost.pos)
-        ).pos
+        if self.pacman == self._current_target:
+            self._current_target = None
 
     # TODO: Following is the old code. Re-implement this
     def _get_target(self):
@@ -70,6 +59,14 @@ class DecisionModule:
 
         self._getting_next_move = False
         return next_grid, direction
+
+    def _find_nearest_scared_ghost(self) -> Location:
+        ghosts = self.state.ghosts
+        scared_ghosts = filter(lambda ghost: ghost.is_frightened(), ghosts)
+
+        return min(
+            scared_ghosts, key=lambda ghost: self.pacman.distance_to(ghost.pos)
+        ).location
 
     async def decision_loop(self) -> str:
         """
