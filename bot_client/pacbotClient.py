@@ -69,16 +69,15 @@ class PacbotClient:
         # Connect to the websocket server
         await self.connect()
 
+        awaitable_recv_loop = asyncio.ensure_future(self.recv_loop())
+        awaitable_dec_loop = asyncio.ensure_future(self.policy.decision_loop())
+        tasks = list([awaitable_recv_loop, awaitable_dec_loop])
+
         # TODO: Add a stop signal to this loop
-        while self._socket_open is True:
-            try:
+        try:
+            while self._socket_open is True:
                 completed_tasks, _ = await asyncio.wait(
-                    list(
-                        [
-                            asyncio.ensure_future(self.recv_loop()),
-                            asyncio.ensure_future(self.policy.decision_loop()),
-                        ]
-                    ),
+                    tasks,
                     return_when=asyncio.FIRST_COMPLETED,
                 )
 
@@ -88,11 +87,10 @@ class PacbotClient:
                 next_direction = await completed_tasks.pop()
                 self.connection.send(next_direction)
 
-            except Exception as e:
-                print("exception in PacbotClient.run()")
-                print(e)
-                await self.disconnect()
-                break
+        except Exception as e:
+            print("exception in PacbotClient.run()")
+            print(e)
+            await self.disconnect()
 
     async def connect(self) -> None:
         """

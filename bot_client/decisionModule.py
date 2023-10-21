@@ -25,19 +25,18 @@ class DecisionModule:
         """
 
         # Receive values as long as we have access
-        while True:
-            # WARNING: 'await' statements should be routinely placed
-            # to free the event loop to receive messages, or the
-            # client may fall behind on updating the game state!
+        # WARNING: 'await' statements should be routinely placed
+        # to free the event loop to receive messages, or the
+        # client may fall behind on updating the game state!
 
-            # Lock the game state
-            # self.state.lock()
+        # Lock the game state
+        # self.state.lock()
 
-            # Replace this with the actual decisions for Pacbot
-            await asyncio.sleep(1)
+        # Replace this with the actual decisions for Pacbot
+        await asyncio.sleep(1)
 
-            # Currently only moves right
-            return "d"
+        # Currently only moves right
+        return "d"
 
-            # Unlock the game state
-            # # self.state.unlock()
+        # Unlock the game state
+        # # self.state.unlock()
