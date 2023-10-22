@@ -285,7 +285,7 @@ class GameState:
         self.pelletArr = list[int](unpacked)[16:]
 
         # Display the game state (i.e., terminal printer)
-        # self.display()
+        self.display()
 
     def pelletAt(self, row: int, col: int):
         """

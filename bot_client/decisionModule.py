@@ -1,12 +1,11 @@
-from typing import Union, List
-import math
+from typing import Union
 from algo import algo
 
 # Asyncio (for concurrency)
 import asyncio
 
 # Game state
-from gameState import GameState, Location
+from gameState import GameState
 
 
 class DecisionModule:
@@ -23,27 +22,24 @@ class DecisionModule:
         # Game state object to store the game information
         self.state = state
 
-        # Where the pacman is currently heading to
-        self.current_target: Union[Location, None] = None
-
         # If we are currently getting the next move
         self.getting_next_move: bool = False
 
-    # TODO: Following is the old code. Re-implement this
+    # TODO: Consider chase vs scatter mode.
+    def _get_target(self):
+        return self.state.find_closest_pellet(self.state.pacmanLoc)
+
     def _get_next_move(self):
         self.getting_next_move = True
+        target = self._get_target()
 
-        path = algo(self.state, self.state.pacmanLoc, self.current_target)
+        path = algo(self.state, self.state.pacmanLoc, target)
         if path is not None and len(path) > 0:
             next_grid = path[0]
             self.getting_next_move = False
             return next_grid
 
         raise Exception("No path found")
-
-    # TODO: This does not consider chase vs scatter mode.
-    def get_target(self):
-        self.current_target = self.state.find_closest_pellet(self.state.pacmanLoc)
 
     async def decision_loop(self) -> str:
         """
@@ -55,19 +51,18 @@ class DecisionModule:
         # to free the event loop to receive messages, or the
         # client may fall behind on updating the game state!
 
+        await asyncio.sleep(0.2)
+
         # Lock the game state
-        # self.state.lock()
+        self.state.lock()
 
-        # Replace this with the actual decisions for Pacbot
-        await asyncio.sleep(1)
-
-        # print(self.state.pacmanLoc.row, self.state.pacmanLoc.col)
-        self.get_target()
-        # print(self.current_target.row, self.current_target.col)
-        next_move = self._get_next_move()
-        # print(next_move.row, next_move.col)
+        await asyncio.sleep(0.2)
 
         p_loc = self.state.pacmanLoc
+        next_move = self._get_next_move()
+
+        # Unlock the game state
+        self.state.unlock()
 
         try:
             if p_loc.row == next_move.row:
@@ -83,9 +78,3 @@ class DecisionModule:
         except:  # noqa: E722
             print("WHOOOOOPS")
             return ""
-
-        # Currently only moves right
-        return "d"
-
-        # Unlock the game state
-        # # self.state.unlock()
