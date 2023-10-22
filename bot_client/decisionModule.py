@@ -1,5 +1,7 @@
 # Asyncio (for concurrency)
 import asyncio
+from typing import Union
+import math
 
 # Game state
 from gameState import GameState, Location
@@ -19,6 +21,9 @@ class DecisionModule:
         # Game state object to store the game information
         self.state = state
 
+        # Where the pacman is currently heading to
+        self.current_target: Union[Location, None] = None
+
     # TODO: Implement this
     def _should_skip_getting_move(self):
         # Previously we were skipping if:
@@ -35,18 +40,6 @@ class DecisionModule:
             self._current_target = None
 
     # TODO: Following is the old code. Re-implement this
-    def _get_target(self):
-        pass
-
-        try:
-            if self._are_frightened is True:
-                self._current_target = self._find_nearest_ghost()
-            elif self._current_target is None:
-                self._current_target = self.grid.find_farthest_power_pellet(self.pacman)
-        except:  # noqa: E722
-            self._current_target = self.grid.find_closest_pellet(self.pacman)
-
-    # TODO: Following is the old code. Re-implement this
     def _get_next_move(self):
         pass
         next_grid, direction = None, NextMove.STOP
@@ -60,9 +53,43 @@ class DecisionModule:
         self._getting_next_move = False
         return next_grid, direction
 
-    def _find_nearest_scared_ghost(self) -> Location:
+    # TODO: This does not consider chase vs scatter mode.
+    def get_target(self):
+        nearest_scared_ghost = self.find_nearest_scared_ghost()
+        if nearest_scared_ghost is not None:
+            self.current_target = nearest_scared_ghost
+            return
+
+        self.current_target = self.grid.find_closest_pellet(self.pacman)
+
+        """
+        Re-think the following
+        if self._current_target is None:
+            self._current_target = self.grid.find_farthest_power_pellet(self.pacman)
+        """
+
+    def find_closest_pellet(self, anchor: Location) -> Location:
+        num_rows = len(self.state.pelletArr)
+        closest_distance: float = math.inf()
+        closest_pellet: Location = Location()
+
+        for x in range(num_rows):
+            # TODO: Replace 28 with a defined constant
+            for y in range(28):
+                if self.state.pelletAt(x, y) is True:
+                    distance = anchor.distance_to(x, y)
+                    if distance < closest_distance:
+                        closest_distance = distance
+                        closest_pellet.update((x << 8) | y)
+
+        return closest_pellet
+
+    def find_nearest_scared_ghost(self) -> Union[Location, None]:
         ghosts = self.state.ghosts
         scared_ghosts = filter(lambda ghost: ghost.is_frightened(), ghosts)
+
+        if len(scared_ghosts) == 0:
+            return None
 
         return min(
             scared_ghosts, key=lambda ghost: self.pacman.distance_to(ghost.pos)
