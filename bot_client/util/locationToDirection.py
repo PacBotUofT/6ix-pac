@@ -1,17 +1,18 @@
-from gameState import Location
+from typing import Optional
+from gameState import Location, Direction
 
 
-def location_to_direction(p: Location, n: Location):
+def location_to_direction(p: Location, n: Location) -> Optional[Direction]:
     try:
         if p.row == n.row:
             if p.col < n.col:
-                return "d"
+                return Direction.RIGHT
             else:
-                return "a"
+                return Direction.LEFT
         else:
             if p.row < n.row:
-                return "s"
+                return Direction.DOWN
             else:
-                return "w"
+                return Direction.UP
     except:
         return None

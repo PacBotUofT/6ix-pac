@@ -1,12 +1,10 @@
-from algo import algo
+import asyncio
+from typing import Optional
 
+from algo import algo
 from util import location_to_direction
 
-# Asyncio (for concurrency)
-import asyncio
-
-# Game state
-from gameState import GameState
+from gameState import GameState, Location, Direction
 
 
 class DecisionModule:
@@ -27,18 +25,18 @@ class DecisionModule:
         self.getting_next_move: bool = False
 
     # TODO: Consider chase vs scatter mode.
-    def _get_target(self):
+    def _get_target(self) -> Optional[Location]:
         return self.state.find_closest_pellet(self.state.pacmanLoc)
 
-    def _get_next_move(self):
+    def _get_next_move(self) -> Optional[Direction]:
         self.getting_next_move = True
         target = self._get_target()
 
         path = algo(self.state, self.state.pacmanLoc, target)
         if path is not None and len(path) > 0:
-            next_grid = path[0]
+            move = location_to_direction(self.state.pacmanLoc, path[0])
             self.getting_next_move = False
-            return next_grid
+            return move
 
         raise Exception("No path found")
 
@@ -63,5 +61,8 @@ class DecisionModule:
         # Unlock the game state
         self.state.unlock()
 
-        move = location_to_direction(self.state.pacmanLoc, next_move)
-        return move
+        if next_move is None:
+            print("No move found 🤔")
+            await asyncio.sleep(0.2)
+        else:
+            return ["w", "a", "s", "d"][next_move]
