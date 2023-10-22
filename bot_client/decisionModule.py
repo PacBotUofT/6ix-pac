@@ -1,5 +1,6 @@
-from typing import Union
 from algo import algo
+
+from util import location_to_direction
 
 # Asyncio (for concurrency)
 import asyncio
@@ -57,24 +58,10 @@ class DecisionModule:
         self.state.lock()
 
         await asyncio.sleep(0.2)
-
-        p_loc = self.state.pacmanLoc
         next_move = self._get_next_move()
 
         # Unlock the game state
         self.state.unlock()
 
-        try:
-            if p_loc.row == next_move.row:
-                if p_loc.col < next_move.col:
-                    return "d"
-                else:
-                    return "a"
-            else:
-                if p_loc.row < next_move.row:
-                    return "s"
-                else:
-                    return "w"
-        except:  # noqa: E722
-            print("WHOOOOOPS")
-            return ""
+        move = location_to_direction(self.state.pacmanLoc, next_move)
+        return move
