@@ -115,12 +115,12 @@ class Location:
 
         return (self.row == row) and (self.col == col)
 
-    def distance_to(self, row: int, col: int) -> float:
+    def distance_to(self, other: "Location") -> float:
         """
         Determine the manhattan distance to a row and column
         """
 
-        return abs(self.row - row) + abs(self.col - col)
+        return abs(self.row - other.row) + abs(self.col - other.col)
 
 
 class Ghost:
