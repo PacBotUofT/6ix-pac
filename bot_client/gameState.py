@@ -53,14 +53,14 @@ class Location:
     Location of an entity in the game engine
     """
 
-    def __init__(self) -> None:
+    def __init__(self, row=32, col=32) -> None:
         """
         Construct a new location state object
         """
         self.rowDir: int = 0
-        self.row: int = 32
+        self.row: int = row
         self.colDir: int = 0
-        self.col: int = 32
+        self.col: int = col
 
     def update(self, loc_uint16: int) -> None:
         """
@@ -264,7 +264,7 @@ class GameState:
         self.pelletArr = list[int](unpacked)[16:]
 
         # Display the game state (i.e., terminal printer)
-        self.display()
+        # self.display()
 
     def pelletAt(self, row: int, col: int):
         """
