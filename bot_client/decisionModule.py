@@ -1,7 +1,6 @@
 from typing import Union, List
 import math
 from algo import algo
-from collections import deque
 
 # Asyncio (for concurrency)
 import asyncio
@@ -36,8 +35,6 @@ class DecisionModule:
 
         path = algo(self.state, self.state.pacmanLoc, self.current_target)
         if path is not None and len(path) > 0:
-            # for stuff in path:
-            #     print(stuff.row, stuff.col)
             next_grid = path[0]
             self.getting_next_move = False
             return next_grid
@@ -46,63 +43,7 @@ class DecisionModule:
 
     # TODO: This does not consider chase vs scatter mode.
     def get_target(self):
-        # nearest_scared_ghost = self.find_nearest_scared_ghost()
-        # if nearest_scared_ghost is not None:
-        #     self.current_target = nearest_scared_ghost
-        #     return
-
-        print("Pacman:", self.state.pacmanLoc.row, self.state.pacmanLoc.col)
-        self.current_target = self.find_closest_pellet(self.state.pacmanLoc)
-        print("Current target", self.current_target.row, self.current_target.col)
-
-        """
-        Re-think the following
-        if self._current_target is None:
-            self._current_target = self.grid.find_farthest_power_pellet(self.pacman)
-        """
-
-    def find_closest_pellet(self, anchor: Location) -> Location:
-        print("ANCHOR", anchor)
-        queue = deque([(anchor.row, anchor.col)])
-        visited = set([anchor])
-
-        while queue:
-            pos = queue.popleft()
-            row, col = pos
-
-            if self.state.pelletAt(row, col) is True:
-                loc = Location()
-                loc.update((row << 8) | col)
-                print("LOCATION", loc.row, loc.col)
-                return loc
-
-            for dr, dc in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
-                new_row, new_col = row + dr, col + dc
-
-                if (
-                    0 <= new_row < 31
-                    and 0 <= new_col < 28
-                    and self.state.wallAt(new_row, new_col) is False
-                    and (new_row, new_col) not in visited
-                ):
-                    queue.append((new_row, new_col))
-                    visited.add((new_row, new_col))
-
-        raise Exception("No pellet found")
-
-    def find_nearest_scared_ghost(self) -> Union[Location, None]:
-        ghosts = self.state.ghosts
-        scared_ghosts = list(filter(lambda ghost: ghost.is_frightened(), ghosts))
-
-        if len(scared_ghosts) == 0:
-            return None
-
-        return min(
-            scared_ghosts,
-            key=lambda ghost: self.state.pacmanLoc.distance_to(
-                ghost.location.row, ghost.location.col
-            ),
-        ).location
+        self.current_target = self.state.find_closest_pellet(self.state.pacmanLoc)
 
     async def decision_loop(self) -> str:
         """
