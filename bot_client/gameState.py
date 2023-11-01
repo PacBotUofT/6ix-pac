@@ -28,8 +28,10 @@ from walls import wallArr
 # Deque to find closest pellet
 from collections import deque
 
+# Terminal colors for formatting output text
+from terminalColors import *
 
-class GameMode(IntEnum):
+class GameModes(IntEnum):
     """
     Enum of possible game modes
     """
@@ -41,9 +43,9 @@ class GameMode(IntEnum):
 
 # Terminal colors, based on the game mode
 GameModeColors = {
-    GameMode.PAUSED: "\033[2m",
-    GameMode.CHASE: "\033[33m",
-    GameMode.SCATTER: "\033[32m",
+    GameModes.PAUSED: DIM,
+    GameModes.CHASE: YELLOW,
+    GameModes.SCATTER: GREEN
 }
 
 
@@ -57,17 +59,25 @@ class GhostColors(IntEnum):
     CYAN = 2
     ORANGE = 3
 
+class Directions(IntEnum):
+	'''
+	Enum of possible directions for the Pacman agent
+	'''
 
-class Direction(IntEnum):
-    """
-    Enum of possible directions
-    """
+	UP    = 0
+	LEFT  = 1
+	DOWN  = 2
+	RIGHT = 3
+	NONE  = 4
 
-    UP = 0
-    LEFT = 1
-    DOWN = 2
-    RIGHT = 3
+reversedDirections: dict[Directions, Directions] = {
+Directions.UP:    Directions.DOWN,
+Directions.LEFT:  Directions.RIGHT,
+Directions.DOWN:  Directions.UP,
+Directions.RIGHT: Directions.LEFT,
+Directions.NONE:  Directions.NONE
 
+}
 
 class Location:
     """
@@ -108,13 +118,33 @@ class Location:
         # Get the column value (last 6 bits)
         self.col = col_uint8 & 0x3F
 
+    # Check the compared position is not an empty location
     def at(self, row: int, col: int):
         """
         Determine whether a row and column intersect with this location
         """
 
+        if (row >= 31) or (col >= 28):
+            return False
+
+        # Return whether the rows and columns both match
         return (self.row == row) and (self.col == col)
 
+    # HITARTH: check this out - do we need serialization? They seem to have done it for compression down the line.
+    def serialize(self) -> int:
+        '''
+        Serialize this location state into a 16-bit integer (two bytes)
+        '''
+
+        # Serialize the row byte
+        row_uint8: int = (((self.rowDir & 0x03) << 6) | (self.row & 0x3f))
+
+        # Serialize the column byte
+        col_uint8: int = (((self.colDir & 0x03) << 6) | (self.col & 0x3f))
+
+        # Return the full serialization
+        return (row_uint8 << 8) | (col_uint8)
+    
     def distance_to(self, other: "Location") -> float:
         """
         Determine the manhattan distance to a row and column
@@ -147,9 +177,12 @@ class Ghost:
         self.frightCycles = aux_info & 0xFF
         self.spawning = bool(aux_info >> 7)
 
-    # TODO: Check if this is correct
-    def is_frightened(self):
-        return self.frightCycles > 0
+    def isFrightened(self) -> bool:
+        '''
+        Return whether this ghost is frightened
+        '''
+
+        return (self.frightSteps > 0)
 
 
 class GameState:
@@ -159,45 +192,56 @@ class GameState:
     """
 
     def __init__(self) -> None:
-        """
+        '''
         Construct a new game state object
-        """
+        '''
 
         # Big endian format specifier
-        self.format: str = ">"
+        self.format: str = '>'
 
         # Internal variable to lock the state
         self._locked: bool = False
+
+        # Keep track of whether the client is connected
+        self._connected: bool = False
+
+        # Buffer of messages to write back to the server
+        self.writeServerBuf: deque[bytes] = deque[bytes](maxlen=6)
 
         # Internal representation of walls:
         # 31 * 4 bytes = 31 * (32-bit integer bitset)
         self.wallArr: list[int] = wallArr
 
-        # --- Important game state attributes (from game engine) ---#
+        #--- Important game state attributes (from game engine) ---#
 
         # 2 bytes
         self.currTicks: int = 0
-        self.format += "H"
+        self.format += 'H'
 
         # 1 byte
         self.updatePeriod: int = 12
-        self.format += "B"
+        self.format += 'B'
 
         # 1 byte
-        self.gameMode: GameMode = GameMode.PAUSED
-        self.format += "B"
+        self.gameMode: GameModes = GameModes.PAUSED
+        self.format += 'B'
+
+        # 2 bytes
+        self.modeSteps: int = 0
+        self.modeDuration: int = 255
+        self.format += 'BB'
 
         # 2 bytes
         self.currScore: int = 0
-        self.format += "H"
+        self.format += 'H'
 
         # 1 byte
         self.currLevel: int = 0
-        self.format += "B"
+        self.format += 'B'
 
         # 1 byte
         self.currLives: int = 3
-        self.format += "B"
+        self.format += 'B'
 
         # 4 * 3 bytes = 4 * (2 bytes location + 1 byte aux info)
         self.ghosts: list[Ghost] = [Ghost(color) for color in GhostColors]
@@ -213,7 +257,7 @@ class GameState:
 
         # 31 * 4 bytes = 31 * (32-bit integer bitset)
         self.pelletArr: list[int] = [0 for _ in range(31)]
-        self.format += 31 * "I"
+        self.format += (31 * 'I')
 
     def lock(self) -> None:
         """
@@ -231,13 +275,29 @@ class GameState:
         # Unlock the state by updating the internal state variable
         self._locked = False
 
-    def is_locked(self) -> bool:
+    def isLocked(self) -> bool:
         """
         Check if the game state is locked
         """
 
-        # Unlock the state by updating the internal state variable
+        # Return the internal 'locked' state variable
         return self._locked
+    # HITARTH - check these two functions too, if we need them.
+    def setConnectionStatus(self, connected: bool) -> None:
+        """
+        Set the connection status of this game state's client
+        """
+
+        # Update the internal 'connected' state variable
+        self._connected = connected
+
+    def isConnected(self) -> bool:
+        """
+        Check if the client attached to the game state is connected
+        """
+
+        # Return the internal 'connected' state variable
+        return self._connected
 
     def update(self, state: bytes) -> None:
         """
@@ -293,6 +353,13 @@ class GameState:
         """
 
         return bool((self.pelletArr[row] >> col) & 1)
+    
+    def superPelletAt(self, row: int, col: int) -> bool:
+        """
+        Helper function to check if a super pellet is at a given location
+        """
+
+        return self.pelletAt(row, col) and ((row == 3) or (row == 23)) and ((col == 1) or (col == 26))
 
     def wallAt(self, row: int, col: int):
         """
@@ -300,7 +367,23 @@ class GameState:
         """
 
         return bool((self.wallArr[row] >> col) & 1)
+    
+    def fruitAt(self, row: int, col: int) -> bool:
+        """
+        Helper function to check if a fruit is at a given location
+        """
 
+        return (self.fruitSteps > 0) and (row == self.fruitLoc.row) and \
+            (col == self.fruitLoc.col)
+
+    # HITARTH: check this out - potentially useful.
+    def numPellets(self) -> int:
+        """
+        Helper function to compute how many pellets are left in the maze
+        """
+
+        return sum(row_arr.bit_count() for row_arr in self.pelletArr)
+    
     def display(self):
         """
         Helper function to display the game state in the terminal
