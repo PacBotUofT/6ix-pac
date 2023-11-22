@@ -20,6 +20,9 @@ import signal
 
 signal.signal(signal.SIGINT, signal.SIG_DFL)
 
+# Terminal colors for formatting output text
+from terminalColors import *
+
 # Font color modifiers
 RED = "\033[31m"
 NORMAL = "\033[0m"
@@ -112,6 +115,7 @@ class PacbotClient:
         try:
             self.connection = connect(self.connect_url)
             self._socket_open = True
+            self.state.setConnectionStatus(True)
 
         # If the connection is refused, log and return
         except ConnectionRefusedError:
@@ -166,6 +170,8 @@ class PacbotClient:
 
             # Break once the connection is closed
             except ConnectionClosedError:
+                print('Connection lost...')
+                self.state.setConnectionStatus(False)
                 break
 
 
