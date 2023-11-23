@@ -4,7 +4,7 @@ from typing import Optional
 from algo import algo
 from util import location_to_direction
 
-from gameState import GameState, Location, Direction
+from gameState import GameState, Location, Directions
 
 
 class DecisionModule:
@@ -28,7 +28,7 @@ class DecisionModule:
     def _get_target(self) -> Optional[Location]:
         return self.state.find_closest_pellet(self.state.pacmanLoc)
 
-    def _get_next_move(self) -> Optional[Direction]:
+    def _get_next_move(self) -> Optional[Directions]:
         self.getting_next_move = True
         target = self._get_target()
 

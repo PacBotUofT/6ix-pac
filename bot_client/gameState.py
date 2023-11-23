@@ -161,7 +161,7 @@ class Ghost:
         self.state: GameState = state
         # Set the color for this ghost
         self.color: GhostColors = color
-        self.location: Location = Location()
+        self.location: Location = Location(state)
         self.frightCycles: int = 0
         self.spawning: bool = bool(True)
 
@@ -404,7 +404,7 @@ class GameState:
         self.pelletArr = list[int](unpacked)[20:]
 
         # Display the game state (i.e., terminal printer)
-        self.display()
+        # self.display()
 
     def pelletAt(self, row: int, col: int):
         """
@@ -538,7 +538,7 @@ class GameState:
             row, col = pos
 
             if self.pelletAt(row, col) is True:
-                loc = Location()
+                loc = Location(self)
                 loc.update((row << 8) | col)
                 return loc
 

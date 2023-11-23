@@ -76,7 +76,7 @@ def algo(state: GameState, start: Location, target: Location) -> List[Location]:
             if neighbor in closed_set:
                 continue
 
-            loc = Location()
+            loc = Location(state)
             loc.update((neighbor[0] << 8) | neighbor[1])
             node = Node(loc, curr)
             node.g = curr.g + 1
