@@ -1,10 +1,10 @@
 import asyncio
 from typing import Optional
 
-# from algo import algo
-# from util import location_to_direction
+from algo import algo
+from util import location_to_direction
 
-from gameState import GameState, Directions
+from gameState import GameState, Directions, Location
 
 
 class DecisionModule:
@@ -25,20 +25,21 @@ class DecisionModule:
         # self.getting_next_move: bool = False
 
     # TODO: Consider chase vs scatter mode.
-    # def _get_target(self) -> Optional[Location]:
-    #     return self.state.find_closest_pellet(self.state.pacmanLoc)
+    def _get_target(self) -> Optional[Location]:
+        return self.state.find_closest_pellet(self.state.pacmanLoc)
 
-    # def _get_next_move(self) -> Optional[Direction]:
-    #     self.getting_next_move = True
-    #     target = self._get_target()
+    def _get_next_move(self) -> Directions:
+        self.getting_next_move = True
+        target = self._get_target()
 
-    #     path = algo(self.state, self.state.pacmanLoc, target)
-    #     if path is not None and len(path) > 0:
-    #         move = location_to_direction(self.state.pacmanLoc, path[0])
-    #         self.getting_next_move = False
-    #         return move
+        path = algo(self.state, self.state.pacmanLoc, target)
+        if path is not None and len(path) > 0:
+            move = location_to_direction(self.state.pacmanLoc, path[0])
+            self.getting_next_move = False
+            return move
 
-    #     raise Exception("No path found")
+        print("No path found 🥲")
+        return Directions.NONE
 
     async def decisionLoop(self) -> None:
         """
@@ -58,24 +59,17 @@ class DecisionModule:
                 await asyncio.sleep(0)
                 continue
 
+            await asyncio.sleep(0)
+
             # Lock the game state
             self.state.lock()
 
-            # next_move = self._get_next_move()
-            # if next_move is None:
-            #     print("No move found 🤔")
-            #     await asyncio.sleep(0.2)
-            # else:
-            #     return ["w", "a", "s", "d"][next_move]
+            # Get the next move
+            next_move = self._get_next_move()
 
-            # Write back to the server, as a test (move right)
-            self.state.queueAction(4, Directions.RIGHT)
+            # Write back to the server
+            self.state.queueAction(4, next_move)
 
             # Unlock the game state
             self.state.unlock()
-
-            # Print that a decision has been made
-            print("decided")
-
-            # Free up the event loop
             await asyncio.sleep(0)
