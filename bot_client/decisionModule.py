@@ -5,7 +5,7 @@ from typing import Optional, List
 from algo import Node
 from util import location_to_direction
 
-from gameState import GameState, Directions, Location
+from gameState import GameState, Directions, Location, GameModes
 
 
 class DecisionModule:
@@ -23,7 +23,7 @@ class DecisionModule:
         self.state = state
 
         # If we are currently getting the next move
-        # self.getting_next_move: bool = False
+        self.getting_next_move: bool = False
 
     # TODO: Consider chase vs scatter mode.
     def _get_target(self) -> Optional[Location]:
@@ -33,9 +33,10 @@ class DecisionModule:
         self.getting_next_move = True
         target = self._get_target()
 
-        path = self.algo(self.state.pacmanLoc, target)
+        start = self.state.pacmanLoc
+        path = self.algo(start, target)
         if path is not None and len(path) > 0:
-            move = location_to_direction(self.state.pacmanLoc, path[0])
+            move = location_to_direction(start, path[0])
             self.getting_next_move = False
             return move
 
@@ -46,8 +47,6 @@ class DecisionModule:
         """
         Find a path from start to target position using A*
         """
-        # print("Start", start.row, start.col)
-        # print("Target", target.row, target.col)
         open_list: List[Node] = list()  # Priority queue for open nodes
         closed_set = set()  # Set to store visited nodes
 
@@ -62,7 +61,6 @@ class DecisionModule:
 
         while open_list:
             curr = heapq.heappop(open_list)
-            # Get the node with the lowest f value
 
             # Check if the current node is the target node
             if curr.position.at(target.row, target.col):
@@ -122,11 +120,12 @@ class DecisionModule:
             """
 
             # If the current messages haven't been sent out yet, skip this iteration
-            if len(self.state.writeServerBuf):
-                await asyncio.sleep(0)
+            if (
+                len(self.state.writeServerBuf) > 0
+                or self.state.gameMode == GameModes.PAUSED.value
+            ):
+                await asyncio.sleep(0.01)
                 continue
-
-            await asyncio.sleep(0)
 
             # Lock the game state
             self.state.lock()
@@ -139,4 +138,3 @@ class DecisionModule:
 
             # Unlock the game state
             self.state.unlock()
-            await asyncio.sleep(0)

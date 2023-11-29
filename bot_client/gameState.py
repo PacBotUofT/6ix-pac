@@ -197,6 +197,13 @@ class Location:
 
         return abs(self.row - other.row) + abs(self.col - other.col)
 
+    def __str__(self) -> str:
+        """
+        Return a string representation of this location
+        """
+
+        return f"({self.row}, {self.col})"
+
 
 class Ghost:
     """

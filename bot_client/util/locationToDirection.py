@@ -2,7 +2,7 @@ from typing import Optional
 from gameState import Location, Directions
 
 
-def location_to_direction(p: Location, n: Location) -> Optional[Directions]:
+def location_to_direction(p: Location, n: Location) -> Directions:
     try:
         if p.row == n.row:
             if p.col < n.col:
