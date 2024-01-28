@@ -75,7 +75,7 @@ class DecisionModule:
             return min(
                 pellets,
                 key=lambda point: self.state.pacmanLoc.distance_to_overload(point)
-                - self.heuristic._cluster_heuristic(point),
+                # - self.heuristic._cluster_heuristic(point),
             )
         except Exception as e:
             print(f"Error in return: {e}")
@@ -234,7 +234,7 @@ class DecisionModule:
                 len(self.state.writeServerBuf) > 0
                 or self.state.gameMode == GameModes.PAUSED.value
             ):
-                await asyncio.sleep(0.1)  # change if pacman isn't moving as expected
+                await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
                 continue
 
             self.state.lock()
