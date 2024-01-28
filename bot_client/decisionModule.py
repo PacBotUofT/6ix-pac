@@ -178,7 +178,7 @@ class DecisionModule:
         closed_set = set()
         head = Node(start, None)
         head.g = 0
-        head.h = self._get_heuristic(start, target)
+        head.h = self.heuristic.get_overall_heuristic(start, target)
         head.f = head.h
         heapq.heappush(open_list, head)
 
@@ -234,7 +234,7 @@ class DecisionModule:
                 len(self.state.writeServerBuf) > 0
                 or self.state.gameMode == GameModes.PAUSED.value
             ):
-                await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
+                await asyncio.sleep(0.1)  # change if pacman isn't moving as expected
                 continue
 
             self.state.lock()

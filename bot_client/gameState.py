@@ -1,5 +1,3 @@
-from typing import Optional
-
 # Enum class (for game mode)
 from enum import IntEnum
 
@@ -17,11 +15,6 @@ from terminalColors import *
 
 # Server messages
 from serverMessage import ServerMessage
-
-from cluster import Cluster
-
-import math
-
 
 class GameModes(IntEnum):
     """
@@ -928,21 +921,6 @@ class GameState:
 
         # Return that Pacman was safe during this transition
         return True
-
-    def updated_magnitude(self, cluster: Cluster):
-        for i in range(
-            cluster.location.row - cluster.x_swings,
-            cluster.location.row + cluster.x_swings,
-        ):
-            for j in range(
-                cluster.location.col - cluster.y_swings,
-                cluster.location.col + cluster.y_swings,
-            ):
-                if self.pelletAt(i, j):
-                    if (x := self.pacmanLoc.distance_to(cluster.location)) != 0:
-                        cluster.magnitude += 100 / (x**2)
-                    else:
-                        cluster.magnitude += 100
 
 def compressGameState(state: GameState) -> GameStateCompressed:
     """

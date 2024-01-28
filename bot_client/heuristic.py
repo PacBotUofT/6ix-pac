@@ -55,7 +55,7 @@ class Heuristic:
     def _cluster_heuristic(self, curr):
         # Bring all clusters up to date wrt current pacman location
         for cluster in self._clusters:
-            self.state.updated_magnitude(cluster)
+            cluster.update_magnitude(self.state)
 
         # idea: select what cluster region the pellet belongs to, then return the magnitude of that cluster.
         # This is used as a 'discount' of the distance, to incentivise staying in cluster region
@@ -94,7 +94,7 @@ class Heuristic:
 
             if h == self._cluster_heuristic:
                 curr_int = [curr.row, curr.col]
-                heuristic_score = h(self._clusters, curr_int)
+                heuristic_score = h(curr_int)
 
             elif h in [
                 self._avoid_too_close_to_normal_ghosts,
