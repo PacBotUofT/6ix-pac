@@ -113,10 +113,6 @@ func (gs *gameState) pause() {
 	// Log message to alert the user
 	log.Printf("\033[32m\033[2mGAME: Paused  (t = %d)\033[0m\n",
 		gs.getCurrTicks())
-	
-	log.Printf("\033[32m\033[2mGAME: Paused  (score = %d)\033[0m\n",
-		gs.getScore())
-		
 }
 
 // Helper function to play the game
