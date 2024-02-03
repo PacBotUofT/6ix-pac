@@ -1,6 +1,6 @@
 import asyncio
 import heapq
-from typing import List
+from typing import List, Tuple
 from algo import Node
 from heuristic import Heuristic
 from util import location_to_direction, direction_to_elec_move, next_move_in_direction
@@ -11,6 +11,9 @@ import sys
 if "-elec" in sys.argv:
     from elec import move_robot
 
+# TODO: All theses constants should be moved to a separate file
+GRID_WIDTH = 31
+GRID_HEIGHT = 31
 DISTANCE_THRESHOLD = 5
 
 ALL_DIRECTIONS = [
@@ -20,6 +23,7 @@ ALL_DIRECTIONS = [
     Directions.RIGHT,
 ]
 
+SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
 
 class DecisionModule:
     """
@@ -36,21 +40,17 @@ class DecisionModule:
         self.state = state
         self.heuristic = Heuristic(state)
 
-        self.superPellets: List[Location] = []  # Initialize as an empty list
-        self._initialize_super_pellets()
-
-    def _initialize_super_pellets(self):
-        # Initialize the locations of super pellets dynamically
-        super_pellet_positions = [(3, 1), (3, 26), (23, 1), (23, 26)]
-        self.superPellets = [Location(self.state) for _ in super_pellet_positions]
-
-        # Update each super pellet location
-        for location, (row, col) in zip(self.superPellets, super_pellet_positions):
+        self.superPellets: List[Location] = [Location(state)] * 4  # Initialize as an empty list
+        for location, (row, col) in zip(self.superPellets, SUPER_PELLET_POSITIONS):
             location.update((row << 8) | col)
 
     def _find_closest_pellet(self) -> Location:
-        # TODO: Make this a global constant
-        grid_width, grid_height = 31, 31
+        """
+        Find the closest pellet to the current location of Pacman
+        It skips any pellets that are within a CONSTANT distance of any normal ghost
+
+        If no pellets are found, it tries to run away from all ghosts
+        """
 
         # Function to check if a pellet is CONSTANT distance away from all normal ghosts
         def is_pellet_safe(pellet: tuple[int, int]) -> bool:
@@ -61,8 +61,8 @@ class DecisionModule:
 
         safe_pellets = [
             (x, y)
-            for x in range(grid_width)
-            for y in range(grid_height)
+            for x in range(GRID_WIDTH)
+            for y in range(GRID_HEIGHT)
             if self.state.pelletAt(x, y) and is_pellet_safe((x, y))
         ]
 
@@ -73,17 +73,23 @@ class DecisionModule:
                 # - self.heuristic._cluster_heuristic(point),
             )
         except Exception as e:
-            print(f"Error in return: {e}")
+            print(f"Error in is_pellet_safe: {e}")
+            print("No pellets found, running away from ghosts")
+
             # TODO: Bring back the fallback
             return self.state.pacmanLoc
             return self._get_away_from_ghosts_when_cant_find_pellets()
 
     def _get_away_from_ghosts_when_cant_find_pellets(self) -> Location:
-        print("No pellets found, running away from ghosts")
-        ghost_plans = [next_move_in_direction(g.location, g.guessPlan()) for g in self.state.ghosts]
+        """
+        This function facilitates running away from ghosts
+
+        It gets all possible moves and strips those that hit a wall, or a ghost is planning to move to
+        It then returns the move that is the farthest from the nearest normal ghost
+        """
 
         all_possible_moves = map(lambda d: next_move_in_direction(self.state.pacmanLoc, d), ALL_DIRECTIONS)
-        # Remove any moves that hit a wall or a ghost is planning to move to
+        ghost_plans = [next_move_in_direction(g.location, g.guessPlan()) for g in self.state.ghosts]
         valid_moves = filter(lambda loc: not self.state.wallAt(loc.row, loc.col) and loc not in ghost_plans, all_possible_moves)
 
         # If there are no valid moves, stay in the current location
@@ -98,11 +104,13 @@ class DecisionModule:
             ),
         )
 
-        # Return the new location
         return best_move
 
-    # TODO: Reset the array of super pellets when they are all eaten
+    # TODO: Reset the array of super pellets when the game is over
     def _handle_super_pellet(self, move: Location):
+        """
+        Updates local list of super pellet when a super pellet is eaten
+        """
         if self.state.superPelletAt(move.row, move.col):
             self.superPellets = [
                 sp
