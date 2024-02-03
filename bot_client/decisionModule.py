@@ -1,10 +1,9 @@
 import asyncio
 import heapq
 from typing import Optional, List
-import math
 from algo import Node
 from heuristic import Heuristic
-from util import location_to_direction, direction_to_elec_move
+from util import location_to_direction, direction_to_elec_move, next_move_in_direction
 
 from gameState import GameState, Directions, Location, GameModes
 import sys
@@ -79,6 +78,7 @@ class DecisionModule:
             )
         except Exception as e:
             print(f"Error in return: {e}")
+            return self.state.pacmanLoc
             return self._get_away_from_ghosts_when_cant_find_pellets()
 
     def _get_pellets_coords(self, grid_width, grid_height):
@@ -99,15 +99,6 @@ class DecisionModule:
             return (current_location.row - 1, current_location.col)
         elif direction == Directions.RIGHT:
             return (current_location.row + 1, current_location.col)
-
-    def _get_new_location_as_location(self, current_location, direction):
-        target = self._get_new_location(current_location, direction)
-        if type(target) is not Location:
-            targetLoc = Location(self.state)
-            targetLoc.update((target[0] << 8) | target[1])
-            target = targetLoc
-
-        return target
 
     def _get_away_from_ghosts_when_cant_find_pellets(self):
         print("No pellets found, running away from ghosts")
@@ -143,7 +134,7 @@ class DecisionModule:
         best_move = max(
             possible_moves,
             key=lambda move: min(
-                self._get_new_location_as_location(
+                next_move_in_direction(
                     self.state.pacmanLoc, move
                 ).distance_to(g.location)
                 for g in normal_ghosts
@@ -151,7 +142,7 @@ class DecisionModule:
         )
 
         # Return the new location
-        return self._get_new_location(self.state.pacmanLoc, best_move)
+        return next_move_in_direction(self.state.pacmanLoc, best_move)
 
     def _get_next_move(self) -> Directions:
         target = self._get_target()
