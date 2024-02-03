@@ -1,6 +1,6 @@
 import asyncio
 import heapq
-from typing import Optional, List
+from typing import List
 from algo import Node
 from heuristic import Heuristic
 from util import location_to_direction, direction_to_elec_move, next_move_in_direction
@@ -48,54 +48,35 @@ class DecisionModule:
         for location, (row, col) in zip(self.superPellets, super_pellet_positions):
             location.update((row << 8) | col)
 
-    # TODO: Consider chase vs scatter mode.
-    def _get_target(self) -> Optional[Location]:
-        try:
-            # return self.state.find_closest_pellet(self.state.pacmanLoc)
-            return self._find_closest_pellet()
-        except Exception as e:
-            print(f"Error in finding closest pellet: {e}")
-            return self.state.pacmanLoc
-
-    def _is_pellet_safe(self, pellet: Location) -> bool:
-        if type(pellet) is not Location:
-            pelletLoc = Location(self.state)
-            pelletLoc.update((pellet[0] << 8) | pellet[1])
-            pellet = pelletLoc
-
-        normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
-        return all(
-            pellet.distance_to(g.location) > DISTANCE_THRESHOLD for g in normal_ghosts
-        )
-
-    def _find_closest_pellet(self) -> Optional[Location]:
+    def _find_closest_pellet(self) -> Location:
+        # TODO: Make this a global constant
         grid_width, grid_height = 31, 31
 
-        pellets = self._get_pellets_coords(grid_width, grid_height)
+        # Function to check if a pellet is CONSTANT distance away from all normal ghosts
+        def is_pellet_safe(pellet: tuple[int, int]) -> bool:
+            normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
+            return all(
+                g.location.distance_to_overload(pellet) > DISTANCE_THRESHOLD for g in normal_ghosts
+            )
 
-        pellets = [
-            pellet for pellet in pellets if self._is_pellet_safe(pellet)
+        safe_pellets = [
+            (x, y)
+            for x in range(grid_width)
+            for y in range(grid_height)
+            if self.state.pelletAt(x, y) and is_pellet_safe((x, y))
         ]
 
         try:
             return min(
-                pellets,
+                safe_pellets,
                 key=lambda point: self.state.pacmanLoc.distance_to_overload(point)
                 # - self.heuristic._cluster_heuristic(point),
             )
         except Exception as e:
             print(f"Error in return: {e}")
+            # TODO: Bring back the fallback
             return self.state.pacmanLoc
             return self._get_away_from_ghosts_when_cant_find_pellets()
-
-    def _get_pellets_coords(self, grid_width, grid_height):
-        pellets = [
-            (x, y)
-            for x in range(grid_width)
-            for y in range(grid_height)
-            if self.state.pelletAt(x, y)
-        ]
-        return pellets
 
     def _get_away_from_ghosts_when_cant_find_pellets(self) -> Location:
         print("No pellets found, running away from ghosts")
@@ -119,6 +100,23 @@ class DecisionModule:
 
         # Return the new location
         return best_move
+
+    # TODO: Reset the array of super pellets when they are all eaten
+    def _handle_super_pellet(self, move: Location):
+        if self.state.superPelletAt(move.row, move.col):
+            self.superPellets = [
+                sp
+                for sp in self.superPellets
+                if not (sp.row == move.row and sp.col == move.col)
+            ]
+
+    # TODO: Consider chase vs scatter mode.
+    def _get_target(self) -> Location:
+        try:
+            return self._find_closest_pellet()
+        except Exception as e:
+            print(f"Error in finding closest pellet: {e}")
+            return self.state.pacmanLoc
 
     def _get_next_move(self) -> Directions:
         target = self._get_target()
@@ -186,14 +184,6 @@ class DecisionModule:
                 heapq.heappush(open_list, node)
 
         return None
-
-    def _handle_super_pellet(self, move: Location):
-        if self.state.superPelletAt(move.row, move.col):
-            self.superPellets = [
-                sp
-                for sp in self.superPellets
-                if not (sp.row == move.row and sp.col == move.col)
-            ]
 
     async def decisionLoop(self) -> None:
         while self.state.isConnected():
