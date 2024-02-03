@@ -4,7 +4,7 @@ from typing import Optional, List
 import math
 from algo import Node
 from heuristic import Heuristic
-from util import location_to_direction
+from util import location_to_direction, direction_to_elec_move
 
 from gameState import GameState, Directions, Location, GameModes
 import sys
@@ -239,18 +239,10 @@ class DecisionModule:
 
             self.state.lock()
             next_move = self._get_next_move()
-
-            direction_map = {
-                Directions.UP: "N",
-                Directions.LEFT: "W",
-                Directions.DOWN: "S",
-                Directions.RIGHT: "E",
-                Directions.NONE: "NONE",
-            }
-            direction_letter = direction_map[next_move]
+            elec_direction = direction_to_elec_move(next_move)
 
             if "-elec" in sys.argv:
-                move_robot(1, direction_letter)
+                move_robot(1, elec_direction)
 
             self.state.queueAction(4, next_move)
             self.state.unlock()
