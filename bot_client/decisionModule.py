@@ -1,7 +1,6 @@
 import asyncio
 import heapq
 from typing import Optional, List
-import math
 from algo import Node
 from heuristic import Heuristic
 from util import location_to_direction
