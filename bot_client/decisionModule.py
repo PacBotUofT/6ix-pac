@@ -43,8 +43,7 @@ class DecisionModule:
     # TODO: Consider chase vs scatter mode.
     def _get_target(self) -> Optional[Location]:
         try:
-            # return self.state.find_closest_pellet(self.state.pacmanLoc)
-            return self._find_closest_pellet()
+            return self._find_closest_safe_pellet()
         except Exception as e:
             print(f"Error in finding closest pellet: {e}")
             return self.state.pacmanLoc
@@ -60,31 +59,23 @@ class DecisionModule:
             pellet.distance_to(g.location) > DISTANCE_THRESHOLD for g in normal_ghosts
         )
 
-    def _find_closest_pellet(self) -> Optional[Location]:
-        grid_width, grid_height = 31, 31
-
-        pellets = self._get_pellets_coords(grid_width, grid_height)
-
-        pellets = [pellet for pellet in pellets if self._is_pellet_safe(pellet)]
+    def _find_closest_safe_pellet(self) -> Optional[Location]:
+        safe_pellets = [
+            (x, y)
+            for x in range(GRID_WIDTH)
+            for y in range(GRID_HEIGHT)
+            if self.state.pelletAt(x, y) and self._is_pellet_safe((x, y))
+        ]
 
         try:
             return min(
-                pellets,
+                safe_pellets,
                 key=lambda point: self.state.pacmanLoc.distance_to_overload(point)
                 - self.heuristic._cluster_heuristic(point),
             )
         except Exception as e:
             print(f"Error in return: {e}")
             return self._get_away_from_ghosts_when_cant_find_pellets()
-
-    def _get_pellets_coords(self, grid_width, grid_height):
-        pellets = [
-            (x, y)
-            for x in range(grid_width)
-            for y in range(grid_height)
-            if self.state.pelletAt(x, y)
-        ]
-        return pellets
 
     def _get_away_from_ghosts_when_cant_find_pellets(self):
         print("No pellets found, running away from ghosts")
