@@ -1,9 +1,9 @@
 import asyncio
 import heapq
-from typing import Optional, List
+from typing import Optional, List, Tuple
 from algo import Node
 from heuristic import Heuristic
-from util import location_to_direction
+from util import location_to_direction, direction_to_elec_move, next_move_in_direction
 
 from gameState import GameState, Directions, Location, GameModes
 import sys
@@ -11,7 +11,18 @@ import sys
 if "-elec" in sys.argv:
     from elec import move_robot
 
+GRID_WIDTH = 31
+GRID_HEIGHT = 31
 DISTANCE_THRESHOLD = 5
+
+ALL_DIRECTIONS = [
+    Directions.UP,
+    Directions.DOWN,
+    Directions.LEFT,
+    Directions.RIGHT,
+]
+
+SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
 
 
 class DecisionModule:
@@ -28,18 +39,6 @@ class DecisionModule:
         # Game state object to store the game information
         self.state = state
         self.heuristic = Heuristic(state)
-
-        self.superPellets: List[Location] = []  # Initialize as an empty list
-        self._initialize_super_pellets()
-
-    def _initialize_super_pellets(self):
-        # Initialize the locations of super pellets dynamically
-        super_pellet_positions = [(3, 1), (3, 26), (23, 1), (23, 26)]
-        self.superPellets = [Location(self.state) for _ in super_pellet_positions]
-
-        # Update each super pellet location
-        for location, (row, col) in zip(self.superPellets, super_pellet_positions):
-            location.update((row << 8) | col)
 
     # TODO: Consider chase vs scatter mode.
     def _get_target(self) -> Optional[Location]:
@@ -87,68 +86,33 @@ class DecisionModule:
         ]
         return pellets
 
-    def _get_new_location(self, current_location, direction):
-        if direction == Directions.UP:
-            return (current_location.row, current_location.col + 1)
-        elif direction == Directions.DOWN:
-            return (current_location.row, current_location.col - 1)
-        elif direction == Directions.LEFT:
-            return (current_location.row - 1, current_location.col)
-        elif direction == Directions.RIGHT:
-            return (current_location.row + 1, current_location.col)
-
-    def _get_new_location_as_location(self, current_location, direction):
-        target = self._get_new_location(current_location, direction)
-        if type(target) is not Location:
-            targetLoc = Location(self.state)
-            targetLoc.update((target[0] << 8) | target[1])
-            target = targetLoc
-
-        return target
-
     def _get_away_from_ghosts_when_cant_find_pellets(self):
         print("No pellets found, running away from ghosts")
-        ghost_plans = [g.guessPlan() for g in self.state.ghosts]
-        normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
-
-        possible_moves = [
-            Directions.UP,
-            Directions.DOWN,
-            Directions.LEFT,
-            Directions.RIGHT,
+        ghost_plans = [
+            next_move_in_direction(g.location, g.guessPlan()) for g in self.state.ghosts
         ]
 
-        possible_moves = [
-            move
-            for move in possible_moves
-            if not self.state.wallAt(
-                *self._get_new_location(self.state.pacmanLoc, move)
-            )
-        ]
-
-        # Remove any moves that would lead to a location that a ghost is planning to move to
-        possible_moves = [
-            move
-            for move in possible_moves
-            if self._get_new_location(self.state.pacmanLoc, move) not in ghost_plans
-        ]
-
-        # If there are no possible moves, stay in the current location
-        if not possible_moves:
-            return self.state.pacmanLoc
-
-        best_move = max(
-            possible_moves,
-            key=lambda move: min(
-                self._get_new_location_as_location(
-                    self.state.pacmanLoc, move
-                ).distance_to(g.location)
-                for g in normal_ghosts
-            ),
+        all_possible_moves = map(
+            lambda d: next_move_in_direction(self.state.pacmanLoc, d), ALL_DIRECTIONS
+        )
+        # Remove any moves that hit a wall or a ghost is planning to move to
+        valid_moves = filter(
+            lambda loc: not self.state.wallAt(loc.row, loc.col)
+            and loc not in ghost_plans,
+            all_possible_moves,
         )
 
-        # Return the new location
-        return self._get_new_location(self.state.pacmanLoc, best_move)
+        # If there are no possible moves, stay in the current location
+        if not valid_moves:
+            return self.state.pacmanLoc
+
+        normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
+        best_move = max(
+            valid_moves,
+            key=lambda move: min(move.distance_to(g.location) for g in normal_ghosts),
+        )
+
+        return best_move
 
     def _get_next_move(self) -> Directions:
         target = self._get_target()
@@ -163,7 +127,6 @@ class DecisionModule:
         path = self._algo(start, targetLoc)
         if path is not None and len(path) > 0:
             _move = path[0]
-            self._handle_super_pellet(_move)
             move = location_to_direction(start, _move)
             return move
 
@@ -217,14 +180,6 @@ class DecisionModule:
 
         return None
 
-    def _handle_super_pellet(self, move: Location):
-        if self.state.superPelletAt(move.row, move.col):
-            self.superPellets = [
-                sp
-                for sp in self.superPellets
-                if not (sp.row == move.row and sp.col == move.col)
-            ]
-
     async def decisionLoop(self) -> None:
         while self.state.isConnected():
             if (
@@ -236,18 +191,10 @@ class DecisionModule:
 
             self.state.lock()
             next_move = self._get_next_move()
-
-            direction_map = {
-                Directions.UP: "N",
-                Directions.LEFT: "W",
-                Directions.DOWN: "S",
-                Directions.RIGHT: "E",
-                Directions.NONE: "NONE",
-            }
-            direction_letter = direction_map[next_move]
+            elec_move = direction_to_elec_move(next_move)
 
             if "-elec" in sys.argv:
-                move_robot(1, direction_letter)
+                move_robot(1, elec_move)
 
             self.state.queueAction(4, next_move)
             self.state.unlock()
