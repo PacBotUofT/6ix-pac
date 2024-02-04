@@ -12,9 +12,12 @@ class Cluster:
         self.location.update((x << 8) | y)
         self.num_clusters = n
         self.magnitude = 0
-        self.x_swings, self.y_swings = int(GRID_WIDTH / self.num_clusters), int(GRID_HEIGHT / self.num_clusters)
+        self.x_swings, self.y_swings = int(GRID_WIDTH / self.num_clusters), int(
+            GRID_HEIGHT / self.num_clusters
+        )
 
     def update_magnitude(self, gs: GameState):
+        self.magnitude = 0
         for i in range(
             self.location.row - self.x_swings,
             self.location.row + self.x_swings,
@@ -25,6 +28,6 @@ class Cluster:
             ):
                 if gs.pelletAt(i, j):
                     if (x := gs.pacmanLoc.distance_to(self.location)) != 0:
-                        self.magnitude += 100 / (x ** 2)
+                        self.magnitude += 100 / (x**2)
                     else:
                         self.magnitude += 100

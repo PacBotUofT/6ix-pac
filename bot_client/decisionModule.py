@@ -66,15 +66,13 @@ class DecisionModule:
 
         pellets = self._get_pellets_coords(grid_width, grid_height)
 
-        pellets = [
-            pellet for pellet in pellets if self._is_pellet_safe(pellet)
-        ]
+        pellets = [pellet for pellet in pellets if self._is_pellet_safe(pellet)]
 
         try:
             return min(
                 pellets,
                 key=lambda point: self.state.pacmanLoc.distance_to_overload(point)
-                # - self.heuristic._cluster_heuristic(point),
+                - self.heuristic._cluster_heuristic(point),
             )
         except Exception as e:
             print(f"Error in return: {e}")
