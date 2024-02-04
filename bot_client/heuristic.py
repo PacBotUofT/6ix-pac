@@ -7,6 +7,7 @@ DISTANCE_THRESHOLD = 5
 NUM_CLUSTERS = 4
 CLUSTER_STARTING_COORDINATES = [[7, 8], [7, 23], [20, 8], [20, 23]]
 
+
 class Heuristic:
     def __init__(self, state: GameState):
         self.state = state
@@ -30,13 +31,12 @@ class Heuristic:
         Avoid being too close to normal ghosts
         """
 
-        normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
-        distances = [
-            min(DISTANCE_THRESHOLD, self.curr.distance_to(g.location))
-            for g in normal_ghosts
-        ]
-
-        penalties = [DISTANCE_THRESHOLD - d for d in distances]
+        normal_ghosts = filter(lambda g: not g.isFrightened(), self.state.ghosts)
+        penalties = map(
+            lambda g: DISTANCE_THRESHOLD
+            - min(DISTANCE_THRESHOLD, self.curr.distance_to(g.location)),
+            normal_ghosts,
+        )
 
         return sum(penalties)
 
@@ -44,12 +44,16 @@ class Heuristic:
         """
         Prefers being close to scared ghosts
         """
-        scared_ghosts = [g for g in self.state.ghosts if g.isFrightened()]
-        distances = [
-            min(DISTANCE_THRESHOLD, self.curr.distance_to(g.location))
-            for g in scared_ghosts
-        ]
-        bonuses = [DISTANCE_THRESHOLD - d for d in distances]
+
+        scared_ghosts = filter(
+            lambda g: g.isFrightened() and not g.spawning, self.state.ghosts
+        )
+        bonuses = map(
+            lambda g: min(DISTANCE_THRESHOLD, self.curr.distance_to(g.location))
+            - DISTANCE_THRESHOLD,
+            scared_ghosts,
+        )
+
         return sum(bonuses)
 
     def _cluster_heuristic(self, curr):
@@ -72,7 +76,10 @@ class Heuristic:
 
         for i in range(len(self._clusters)):
             # idea: start in cluster region 1. If both elements of diffs negative, pellet in cluster region. If not check another region, until found
-            c_x, c_y = self._clusters[i].location.row + x_s, self._clusters[i].location.col + y_s
+            c_x, c_y = (
+                self._clusters[i].location.row + x_s,
+                self._clusters[i].location.col + y_s,
+            )
             diffs = n_x - c_x, n_y - c_y
             if diffs[0] < 0 and diffs[1] < 0:
                 cluster_num = i
