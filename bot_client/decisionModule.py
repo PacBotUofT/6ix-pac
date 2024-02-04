@@ -25,6 +25,7 @@ ALL_DIRECTIONS = [
 
 SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
 
+
 class DecisionModule:
     """
     Sample implementation of a decision module for high-level
@@ -40,7 +41,9 @@ class DecisionModule:
         self.state = state
         self.heuristic = Heuristic(state)
 
-        self.superPellets: List[Location] = [Location(state)] * 4  # Initialize as an empty list
+        self.superPellets: List[Location] = [
+            Location(state)
+        ] * 4  # Initialize as an empty list
         for location, (row, col) in zip(self.superPellets, SUPER_PELLET_POSITIONS):
             location.update((row << 8) | col)
 
@@ -56,7 +59,8 @@ class DecisionModule:
         def is_pellet_safe(pellet: tuple[int, int]) -> bool:
             normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
             return all(
-                g.location.distance_to_overload(pellet) > DISTANCE_THRESHOLD for g in normal_ghosts
+                g.location.distance_to_overload(pellet) > DISTANCE_THRESHOLD
+                for g in normal_ghosts
             )
 
         safe_pellets = [
@@ -70,7 +74,7 @@ class DecisionModule:
             return min(
                 safe_pellets,
                 key=lambda point: self.state.pacmanLoc.distance_to_overload(point)
-                # - self.heuristic._cluster_heuristic(point),
+                - self.heuristic._cluster_heuristic(point),
             )
         except Exception as e:
             print(f"Error in is_pellet_safe: {e}")
@@ -88,20 +92,26 @@ class DecisionModule:
         It then returns the move that is the farthest from the nearest normal ghost
         """
 
-        all_possible_moves = map(lambda d: next_move_in_direction(self.state.pacmanLoc, d), ALL_DIRECTIONS)
-        ghost_plans = [next_move_in_direction(g.location, g.guessPlan()) for g in self.state.ghosts]
-        valid_moves = filter(lambda loc: not self.state.wallAt(loc.row, loc.col) and loc not in ghost_plans, all_possible_moves)
+        all_possible_moves = map(
+            lambda d: next_move_in_direction(self.state.pacmanLoc, d), ALL_DIRECTIONS
+        )
+        ghost_plans = [
+            next_move_in_direction(g.location, g.guessPlan()) for g in self.state.ghosts
+        ]
+        valid_moves = filter(
+            lambda loc: not self.state.wallAt(loc.row, loc.col)
+            and loc not in ghost_plans,
+            all_possible_moves,
+        )
 
         # If there are no valid moves, stay in the current location
-        if not valid_moves: return self.state.pacmanLoc
+        if not valid_moves:
+            return self.state.pacmanLoc
 
         normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
         best_move = max(
             valid_moves,
-            key=lambda move: min(
-                move.distance_to(g.location)
-                for g in normal_ghosts
-            ),
+            key=lambda move: min(move.distance_to(g.location) for g in normal_ghosts),
         )
 
         return best_move
