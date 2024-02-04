@@ -5,6 +5,7 @@ from algo import Node
 from heuristic import Heuristic
 from util import location_to_direction, direction_to_elec_move, next_move_in_direction
 
+
 from gameState import GameState, Directions, Location, GameModes
 import sys
 
@@ -41,11 +42,16 @@ class DecisionModule:
         self.state = state
         self.heuristic = Heuristic(state)
 
-        self.superPellets: List[Location] = [
-            Location(state)
-        ] * 4  # Initialize as an empty list
-        for location, (row, col) in zip(self.superPellets, SUPER_PELLET_POSITIONS):
-            location.update((row << 8) | col)
+    def is_pellet_safe(self, pellet: tuple[int, int]) -> bool:
+        """
+        Checks if a pellet is CONSTANT distance away from all normal ghosts
+        """
+
+        normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
+        return all(
+            g.location.distance_to_overload(pellet) > DISTANCE_THRESHOLD
+            for g in normal_ghosts
+        )
 
     def _find_closest_pellet(self) -> Location:
         """
@@ -55,19 +61,11 @@ class DecisionModule:
         If no pellets are found, it tries to run away from all ghosts
         """
 
-        # Function to check if a pellet is CONSTANT distance away from all normal ghosts
-        def is_pellet_safe(pellet: tuple[int, int]) -> bool:
-            normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
-            return all(
-                g.location.distance_to_overload(pellet) > DISTANCE_THRESHOLD
-                for g in normal_ghosts
-            )
-
         safe_pellets = [
             (x, y)
             for x in range(GRID_WIDTH)
             for y in range(GRID_HEIGHT)
-            if self.state.pelletAt(x, y) and is_pellet_safe((x, y))
+            if self.state.pelletAt(x, y) and self.is_pellet_safe((x, y))
         ]
 
         try:
@@ -81,7 +79,6 @@ class DecisionModule:
             print("No pellets found, running away from ghosts")
 
             # TODO: Bring back the fallback
-            return self.state.pacmanLoc
             return self._get_away_from_ghosts_when_cant_find_pellets()
 
     def _get_away_from_ghosts_when_cant_find_pellets(self) -> Location:
@@ -116,18 +113,6 @@ class DecisionModule:
 
         return best_move
 
-    # TODO: Reset the array of super pellets when the game is over
-    def _handle_super_pellet(self, move: Location):
-        """
-        Updates local list of super pellet when a super pellet is eaten
-        """
-        if self.state.superPelletAt(move.row, move.col):
-            self.superPellets = [
-                sp
-                for sp in self.superPellets
-                if not (sp.row == move.row and sp.col == move.col)
-            ]
-
     # TODO: Consider chase vs scatter mode.
     def _get_target(self) -> Location:
         try:
@@ -149,7 +134,6 @@ class DecisionModule:
         path = self._algo(start, targetLoc)
         if path is not None and len(path) > 0:
             _move = path[0]
-            self._handle_super_pellet(_move)
             move = location_to_direction(start, _move)
             return move
 

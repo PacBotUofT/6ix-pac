@@ -18,7 +18,6 @@ from terminalColors import *
 # Server messages
 from serverMessage import ServerMessage
 
-
 class GameModes(IntEnum):
     """
     Enum of possible game modes
@@ -923,7 +922,6 @@ class GameState:
 
         # Return that Pacman was safe during this transition
         return True
-
 
 def compressGameState(state: GameState) -> GameStateCompressed:
     """
