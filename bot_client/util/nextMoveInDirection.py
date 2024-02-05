@@ -5,7 +5,7 @@ def next_move_in_direction(
     current_location: Location, direction: Directions
 ) -> Location:
     row, col = current_location.row, current_location.col
-    new_location = Location()
+    new_location = Location(None)
 
     match direction:
         case Directions.UP:

@@ -1,6 +1,6 @@
 import asyncio
 import heapq
-from typing import Optional, List, Tuple
+from typing import List, Tuple
 from algo import Node
 from heuristic import Heuristic
 from util import location_to_direction, direction_to_elec_move, next_move_in_direction
@@ -41,7 +41,7 @@ class DecisionModule:
         self.heuristic = Heuristic(state)
 
     # TODO: Consider chase vs scatter mode.
-    def _get_target(self) -> Optional[Location]:
+    def _get_target(self) -> Location:
         try:
             return self._find_closest_safe_pellet()
         except Exception as e:
@@ -59,7 +59,14 @@ class DecisionModule:
             pellet.distance_to(g.location) > DISTANCE_THRESHOLD for g in normal_ghosts
         )
 
-    def _find_closest_safe_pellet(self) -> Optional[Location]:
+    def _find_closest_safe_pellet(self) -> Location:
+        """
+        Find the closest pellet to the current location of Pacman
+        It skips any pellets that are within a CONSTANT distance of any normal ghost
+
+        If no pellets are found, it tries to run away from all ghosts
+        """
+
         safe_pellets = [
             (x, y)
             for x in range(GRID_WIDTH)
@@ -68,13 +75,18 @@ class DecisionModule:
         ]
 
         try:
-            return min(
+            x, y = min(
                 safe_pellets,
                 key=lambda point: self.state.pacmanLoc.distance_to_overload(point)
                 - self.heuristic._cluster_heuristic(point),
             )
+
+            closest_safe_pellet = Location(self.state)
+            closest_safe_pellet.update((x << 8) | y)
+            return closest_safe_pellet
+
         except Exception as e:
-            print(f"Error in return: {e}")
+            print(f"Error in _find_closest_safe_pellet: {e}")
             return self._get_away_from_ghosts_when_cant_find_pellets()
 
     def _get_away_from_ghosts_when_cant_find_pellets(self):
@@ -107,15 +119,8 @@ class DecisionModule:
 
     def _get_next_move(self) -> Directions:
         target = self._get_target()
-        if type(target) is not Location:
-            targetLoc = Location(self.state)
-            targetLoc.update((target[0] << 8) | target[1])
-            target = targetLoc
-        else:
-            targetLoc = target
-
         start = self.state.pacmanLoc
-        path = self._algo(start, targetLoc)
+        path = self._algo(start, target)
         if path is not None and len(path) > 0:
             _move = path[0]
             move = location_to_direction(start, _move)
