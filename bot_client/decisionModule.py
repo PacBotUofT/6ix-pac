@@ -80,12 +80,39 @@ class DecisionModule:
             pellet for pellet in pellets if self._is_pellet_safe(pellet, clusters)
         ]
 
+        
+        fruit = None
+        for i in range(grid_width):
+            for j in range(grid_height):        
+                if GameState.fruitAt(i,j):
+                    fruit = (i,j)
+         
+        fruit_is_safe = self._is_pellet_safe(fruit,clusters)
+        if fruit_is_safe:
+            if (x := self.state.pacmanLoc.distance_to_overload(fruit)) != 0:
+                fruit_heuristic = 1000 / (x**2)
+            else:
+                fruit_heuristic = 1000
+        else:
+            fruit_heuristic = float("-inf")
+
+        try:
+            best_pellet = min(
+                pellets,
+                key=lambda point: self.state.pacmanLoc.distance_to_overload(point)
+                - self.heuristic.cluster_heuristic(clusters, point),
+            )
+            best_fruit = self.state.pacmanLoc.distance_to_overload(fruit) - fruit_heuristic
+            return min(best_pellet,best_fruit)
+        
+            """
         try:
             return min(
                 pellets,
                 key=lambda point: self.state.pacmanLoc.distance_to_overload(point)
                 - self.heuristic.cluster_heuristic(clusters, point),
             )
+        """
         except Exception as e:
             print(f"Error in return: {e}")
             return self._get_away_from_ghosts_when_cant_find_pellets()
@@ -286,6 +313,6 @@ class DecisionModule:
 
             if "-elec" in sys.argv:
                 move_robot(1, direction_letter)
-
+            print(next_move)
             self.state.queueAction(4, next_move)
             self.state.unlock()
