@@ -3,7 +3,7 @@ import heapq
 from typing import List, Tuple
 from algo import Node
 from heuristic import Heuristic
-from util import location_to_direction, direction_to_elec_move, next_move_in_direction
+from util import *
 
 from gameState import GameState, Directions, Location, GameModes
 import sys
@@ -117,17 +117,15 @@ class DecisionModule:
 
         return best_move
 
-    def _get_next_move(self) -> Directions:
+    def _get_next_move(self) -> Tuple[Directions, int]:
         target = self._get_target()
         start = self.state.pacmanLoc
         path = self._algo(start, target)
         if path is not None and len(path) > 0:
-            _move = path[0]
-            move = location_to_direction(start, _move)
-            return move
+            return transform_path_to_combined_moves(path)
 
         print("No path found")
-        return Directions.NONE
+        return (Directions.NONE, 1)
 
     def _algo(self, start: Location, target: Location) -> List[Location]:
         open_list: List[Node] = list()
@@ -149,6 +147,8 @@ class DecisionModule:
                     except Exception as e:
                         print(f"Error: {e}")
                         break
+
+                path.append(start)
                 path.reverse()
                 return path
 
@@ -186,11 +186,11 @@ class DecisionModule:
                 continue
 
             self.state.lock()
-            next_move = self._get_next_move()
+            next_move, num_moves = self._get_next_move()
             elec_move = direction_to_elec_move(next_move)
 
             if "-elec" in sys.argv:
-                move_robot(1, elec_move)
+                move_robot(num_moves, elec_move)
 
             self.state.queueAction(4, next_move)
             self.state.unlock()

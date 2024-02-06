@@ -7,6 +7,8 @@ def location_to_direction(p: Location, n: Location) -> Directions:
         if p.row == n.row:
             if p.col < n.col:
                 return Directions.RIGHT
+            elif p.col == n.col:
+                return Directions.NONE
             else:
                 return Directions.LEFT
         else:
