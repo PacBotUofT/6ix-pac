@@ -1,9 +1,9 @@
 {
-  "ServerIP": "10.0.0.10",
+  "ServerIP": "172.20.10.2",
   "WebSocketPort": 5173,
   "OneClientPerIP": true,
 
-  "TrustedClientIPs": ["[::1]", "localhost", "10.0.0.202", "10.0.0.159", "10.0.0.10"],
+  "TrustedClientIPs": ["[::1]", "localhost", "172.20.10.10", "172.20.10.2"],
 
   "GameFPS": 24,
   "NumActiveGhosts": 4
