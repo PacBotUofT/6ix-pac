@@ -3,6 +3,7 @@ import heapq
 from typing import List, Tuple
 from algo import Node
 from heuristic import Heuristic
+from target import Target
 from util import location_to_direction, direction_to_elec_move, next_move_in_direction
 
 from gameState import GameState, Directions, Location, GameModes
@@ -27,7 +28,7 @@ ALL_DIRECTIONS = [
 
 SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
 
-
+FRUITS = [0, 0]
 class DecisionModule:
     """
     Sample implementation of a decision module for high-level
@@ -42,14 +43,19 @@ class DecisionModule:
         # Game state object to store the game information
         self.state = state
         self.heuristic = Heuristic(state)
+        self.target = None
 
     # TODO: Consider chase vs scatter mode.
     def _get_target(self) -> Location:
         try:
-            return self._find_closest_safe_pellet()
+            self.target = Target(self.state, self.state.fruitsAvailable, self.heuristic)
+            # if None - go for the closest pellet.
+            if self.target.location is None:
+                self.target.location = self._find_closest_safe_pellet()
+            return self.target.location
         except Exception as e:
             print(f"Error in finding closest pellet: {e}")
-            return self.state.pacmanLoc
+            return self._get_away_from_ghosts_when_cant_find_pellets()
 
     def _is_pellet_safe(
         self, pellet: Location, distance_threshold=DISTANCE_THRESHOLD
@@ -124,6 +130,8 @@ class DecisionModule:
 
     def _get_next_move(self) -> Directions:
         target = self._get_target()
+        # need to insert the target logic here.
+        # gunin / hitarth pls look into it if you can.
         start = self.state.pacmanLoc
         path = self._algo(start, target)
         if path is not None and len(path) > 0:
