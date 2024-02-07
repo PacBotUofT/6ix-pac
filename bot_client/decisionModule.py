@@ -23,6 +23,7 @@ ALL_DIRECTIONS = [
 ]
 
 SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
+CORNER_LOCATION: List[Tuple[int, int]] = [(1, 1), (1, 26), (29, 1), (29, 26)]
 
 
 class DecisionModule:
@@ -48,7 +49,9 @@ class DecisionModule:
             print(f"Error in finding closest pellet: {e}")
             return self.state.pacmanLoc
 
-    def _is_pellet_safe(self, pellet: Location) -> bool:
+    def _is_pellet_safe(
+        self, pellet: Location, distance_threshold=DISTANCE_THRESHOLD
+    ) -> bool:
         if type(pellet) is not Location:
             pelletLoc = Location(self.state)
             pelletLoc.update((pellet[0] << 8) | pellet[1])
@@ -56,7 +59,7 @@ class DecisionModule:
 
         normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
         return all(
-            pellet.distance_to(g.location) > DISTANCE_THRESHOLD for g in normal_ghosts
+            pellet.distance_to(g.location) > distance_threshold for g in normal_ghosts
         )
 
     def _find_closest_safe_pellet(self) -> Location:
@@ -178,6 +181,14 @@ class DecisionModule:
 
     async def decisionLoop(self) -> None:
         while self.state.isConnected():
+            pacman_loc = (self.state.pacmanLoc.row, self.state.pacmanLoc.col)
+            if pacman_loc in CORNER_LOCATION and self._is_pellet_safe(
+                self.state.pacmanLoc, 10
+            ):
+                # call function to move into the corner
+                print("Moving into corner")
+                continue
+
             if (
                 len(self.state.writeServerBuf) > 0
                 or self.state.gameMode == GameModes.PAUSED.value
