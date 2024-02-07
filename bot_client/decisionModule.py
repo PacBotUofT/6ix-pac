@@ -26,6 +26,8 @@ ALL_DIRECTIONS = [
 SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
 
 FRUITS = [0, 0]
+
+
 class DecisionModule:
     """
     Sample implementation of a decision module for high-level
@@ -45,7 +47,7 @@ class DecisionModule:
     # TODO: Consider chase vs scatter mode.
     def _get_target(self) -> Location:
         try:
-            self.target = Target(self.state, self.state.fruitsAvailable, self.heuristic)
+            self.target = Target(self.state, self.state.fruitsAvailable)
             # if None - go for the closest pellet.
             if self.target.location is None:
                 self.target.location = self._find_closest_safe_pellet()

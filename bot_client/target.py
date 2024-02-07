@@ -1,6 +1,5 @@
-from gameState import GameState, Location, GameModes, Ghost
 from typing import List, Tuple
-from heuristic import Heuristic
+from gameState import GameState, Location, GameModes, Ghost
 
 DISTANCE_THRESHOLD = 5
 AVAILABLE = 1
@@ -8,20 +7,20 @@ UNAVAILABLE = 0
 EATEN = -1
 
 
-
 SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
 
+
 class Target:
-    def __init__(self, state: GameState, fruitsAvailable: list[bool], heuristic:Heuristic) -> None:
+    def __init__(self, state: GameState, fruitsAvailable: list[bool]) -> None:
         """
         Construct a new decision module object
         """
-        self.heuristic = heuristic
         # Game state object to store the game information
         self.location = self.decide_target_location(state, fruitsAvailable)
 
-
-    def decide_target_location(self, state: GameState, fruitsAvailable: list[int]) -> Location:
+    def decide_target_location(
+        self, state: GameState, fruitsAvailable: list[int]
+    ) -> Location:
         """
         Decide the target location for the pacman
         """
@@ -35,7 +34,9 @@ class Target:
             # any other scenario, deal normally as you would.
             else:
                 # check if there is a frightened ghost.
-                frightened_ghosts = [g.location for g in state.ghosts if g.isFrightened()]
+                frightened_ghosts = [
+                    g.location for g in state.ghosts if g.isFrightened()
+                ]
                 # if frightened ghost exists, find the closest one.
                 if len(frightened_ghosts) > 0:
                     return self.get_closest_frightened_ghost(state, frightened_ghosts)
@@ -43,7 +44,7 @@ class Target:
                 # else, check the mode of the game and see what is next.
                 # if there are super pellets, go for either the closest or the furthest depending on the mode.
                 # if there are no super pellets, go for the closest pellet.
-                    
+
                 else:
                     num_super_pellets, super_pellets = self.get_super_pellet_num(state)
                     # if super pellets exist, check for chase and scatter mode and approach super pellet accordingly.
@@ -53,9 +54,13 @@ class Target:
                             return state.fruitLoc
                         else:
                             if state.mode == GameModes.CHASE:
-                                return self.get_closest_super_pellet(state, super_pellets)
+                                return self.get_closest_super_pellet(
+                                    state, super_pellets
+                                )
                             elif state.mode == GameModes.SCATTER:
-                                return self.get_furthest_super_pellet(state, super_pellets)
+                                return self.get_furthest_super_pellet(
+                                    state, super_pellets
+                                )
                     else:
                         return None
 
@@ -74,16 +79,17 @@ class Target:
                 count += 1
                 super_pellet_pos.append(iterable)
         return count, super_pellet_pos
-    
-    def get_closest_super_pellet(self, state: GameState, super_pellets: List[Tuple[int, int]]) -> Location:
+
+    def get_closest_super_pellet(
+        self, state: GameState, super_pellets: List[Tuple[int, int]]
+    ) -> Location:
         """
         Get the closest super pellet to the current location of Pacman
         """
         try:
             x, y = min(
                 super_pellets,
-                key=lambda point: state.pacmanLoc.distance_to_overload(point)
-                - self.heuristic._cluster_heuristic(point),
+                key=lambda point: state.pacmanLoc.distance_to_overload(point),
             )
 
             closest_super_pellet = Location(state)
@@ -93,16 +99,17 @@ class Target:
         except Exception as e:
             print(f"Error in _find_closest_super_pellet: {e}")
             return self._get_away_from_ghosts_when_cant_find_pellets()
-        
-    def get_furthest_super_pellet(self, state: GameState, super_pellets: List[Tuple[int, int]]) -> Location:
+
+    def get_furthest_super_pellet(
+        self, state: GameState, super_pellets: List[Tuple[int, int]]
+    ) -> Location:
         """
         Get the closest super pellet to the current location of Pacman
         """
         try:
             x, y = max(
                 super_pellets,
-                key=lambda point: state.pacmanLoc.distance_to_overload(point)
-                - self.heuristic._cluster_heuristic(point),
+                key=lambda point: state.pacmanLoc.distance_to_overload(point),
             )
 
             furthest_super_pellet = Location(state)
@@ -112,10 +119,13 @@ class Target:
         except Exception as e:
             print(f"Error in _find_furthest_super_pellet: {e}")
             return self._get_away_from_ghosts_when_cant_find_pellets()
-        
-    def get_closest_frightened_ghost(state: GameState, frightened_ghosts: List[Ghost]) -> Location:
+
+    def get_closest_frightened_ghost(
+        state: GameState, frightened_ghosts: List[Ghost]
+    ) -> Location:
         """
         Get the closest frightened ghost to the current location of Pacman
         """
-        return min(frightened_ghosts, key=lambda ghost: state.pacmanLoc.distance_to(ghost))
-    
+        return min(
+            frightened_ghosts, key=lambda ghost: state.pacmanLoc.distance_to(ghost)
+        )
