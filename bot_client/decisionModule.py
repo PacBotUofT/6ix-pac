@@ -181,20 +181,19 @@ class DecisionModule:
 
     async def decisionLoop(self) -> None:
         while self.state.isConnected():
-            pacman_loc = (self.state.pacmanLoc.row, self.state.pacmanLoc.col)
-            if pacman_loc in CORNER_LOCATION and self._is_pellet_safe(
-                self.state.pacmanLoc, 10
-            ):
-                # call function to move into the corner
-                print("Moving into corner")
-                continue
-
             if (
                 len(self.state.writeServerBuf) > 0
                 or self.state.gameMode == GameModes.PAUSED.value
             ):
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
                 continue
+
+            pacman_loc = (self.state.pacmanLoc.row, self.state.pacmanLoc.col)
+            if pacman_loc in CORNER_LOCATION and self._is_pellet_safe(
+                self.state.pacmanLoc, 10
+            ):
+                # call function to move into the corner
+                print("Moving into corner")
 
             self.state.lock()
             next_move = self._get_next_move()
