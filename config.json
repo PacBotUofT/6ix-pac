@@ -3,7 +3,7 @@
   "WebSocketPort": 5173,
   "OneClientPerIP": true,
 
-  "TrustedClientIPs": ["[::1]", "localhost", "172.20.10.10", "172.20.10.2"],
+  "TrustedClientIPs": ["[::1]", "172.20.10.2"],
 
   "GameFPS": 24,
   "NumActiveGhosts": 4
