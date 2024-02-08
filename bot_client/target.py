@@ -10,25 +10,26 @@ EATEN = -1
 SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
 
 
-class Target:
+class TargetSelector:
     def __init__(self, state: GameState, fruitsAvailable: list[bool]) -> None:
         """
         Construct a new decision module object
         """
         self.state = state
         # Game state object to store the game information
-        self.location = self.decide_target_location(state, fruitsAvailable)
+        self.location = None
 
-    def decide_target_location(self, fruitsAvailable: list[int]) -> Location:
+    # def decide_target_location(self, fruitsAvailable: list[int]) -> Location:
+    def decide_target_location(self) -> Location:
         """
         Decide the target location for the pacman
         """
         try:
             # if fruit is not available, for first stage sweep pellets
-            if fruitsAvailable[0] == UNAVAILABLE and fruitsAvailable[1] == UNAVAILABLE:
+            if self.state.numPellets() >174:
                 return None
-            # the moment first fruit is available, go for it
-            elif fruitsAvailable[0] == AVAILABLE:
+            # the moment first fruit is available, go for it until you eat it.
+            elif self.state.numPellets() <= 174 and self.state.numPellets() >= 144 and self.state.fruitAt(self.state.fruitLoc) == True:
                 return self.state.fruitLoc
             # any other scenario, deal normally as you would.
             else:
@@ -48,8 +49,8 @@ class Target:
                     num_super_pellets, super_pellets = self.get_super_pellet_num()
                     # if super pellets exist, check for chase and scatter mode and approach super pellet accordingly.
                     if num_super_pellets > 0:
-                        # is second cherry available? if so, go for it.
-                        if fruitsAvailable[1] == AVAILABLE:
+                        # is second cherry available? if so, go for it within the window
+                        if self.state.fruitAt(self.state.fruitLoc) == True and self.state.numPellets() <=74 and self.state.numPellets() >= 44:
                             return self.state.fruitLoc
                         else:
                             if self.state.gameMode == GameModes.CHASE:
@@ -61,8 +62,8 @@ class Target:
 
         except:
             print("Error in finding closest pellet")
-            # either target \
-
+            return None
+        
     def get_super_pellet_num(self):
         """
         Get the number of super pellets in the game
