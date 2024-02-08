@@ -413,8 +413,6 @@ func (gs *gameState) decrementLives() {
 	}
 
 	// Send a message to the terminal
-	log.Printf("\033[32m\033[2mGAME: Score = %d\033[0m\n",
-		gs.getScore())
 	log.Printf("\033[31mGAME: Pacman lost a life (%d -> %d) (t = %d)\033[0m\n",
 		lives, lives-1, gs.getCurrTicks())
 
