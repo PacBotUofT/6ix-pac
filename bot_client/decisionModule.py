@@ -231,7 +231,7 @@ class DecisionModule:
                 len(self.state.writeServerBuf) > 0
                 or self.state.gameMode == GameModes.PAUSED.value
             ):
-                await asyncio.sleep(0.2)  # change if pacman isn't moving as expected
+                await asyncio.sleep(0)  # change if pacman isn't moving as expected
                 continue
 
             self.state.lock()
@@ -239,7 +239,7 @@ class DecisionModule:
 
             direction_map = {
                 Directions.UP: "N",
-                Directions.LEFT: "W",
+                Directions.LEFT: "E",
                 Directions.DOWN: "S",
                 Directions.RIGHT: "E",
                 Directions.NONE: "NONE",
