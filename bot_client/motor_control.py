@@ -1,4 +1,4 @@
-from .motor_parameters import *
+from motor_parameters import *
 
 
 def reset_encoders():
@@ -128,3 +128,71 @@ def gradual_speed_change(
 
     except KeyboardInterrupt:
         pass
+
+
+def move_direction_static(direction, target_steps, encoder1, encoder2):
+    while abs(encoder1.steps) < target_steps:
+        # print the value of ecoder steps
+        # print(f"encoder1.steps: {encoder1.steps}\n")
+        # print("using encoder 1 to move\n")
+        control_motor_speed(direction, 1.0)
+
+    while abs(encoder2.steps) < target_steps:
+        # print(f"encoder2.steps: {encoder2.steps}\n")
+        # print("using encoder 2 to move\n")
+        control_motor_speed(direction, 1.0)
+
+
+def move_robot(num_blocks, direction, acceleration=4):
+    encoderN.steps = 0
+    encoderE.steps = 0
+    encoderW.steps = 0
+    encoderS.steps = 0
+
+    target_steps = int(steps_per_block * num_blocks)
+
+    # print(f"Moving {num_blocks} block(s) {direction} without gradual acceleration {acceleration}")
+    # print(f"Target steps: {target_steps}")
+
+    if direction == "N":
+        move_direction_static(direction, target_steps, encoderE, encoderW)
+    elif direction == "S":
+        move_direction_static(direction, target_steps, encoderW, encoderE)
+    elif direction == "E":
+        move_direction_static(direction, target_steps, encoderN, encoderS)
+    elif direction == "W":
+        move_direction_static(direction, target_steps, encoderS, encoderN)
+
+    # print("Done moving")
+    encoderN.steps = 0
+    encoderE.steps = 0
+    encoderW.steps = 0
+    encoderS.steps = 0
+    motorN.stop()
+    motorE.stop()
+    motorS.stop()
+    motorW.stop()
+
+
+def only_dc(num_blocks, direction, acceleration):
+    if direction == "N":
+        motorN.forward()
+        sleep(1)
+        motorN.stop()
+    if direction == "S":
+        motorS.forward()
+        sleep(1)
+        motorS.stop()
+    if direction == "E":
+        motorE.forward()
+        sleep(1)
+        motorE.stop()
+    if direction == "W":
+        motorW.forward()
+        sleep(1)
+        motorW.stop()
+
+    motorN.stop()
+    motorE.stop()
+    motorS.stop()
+    motorW.stop()
