@@ -6,12 +6,15 @@ AVAILABLE = 1
 UNAVAILABLE = 0
 EATEN = -1
 
+FRUIT_ROW = 17
+FRUIT_COL = 13
+
 
 SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
 
 
 class TargetSelector:
-    def __init__(self, state: GameState, fruitsAvailable: list[bool]) -> None:
+    def __init__(self, state: GameState) -> None:
         """
         Construct a new decision module object
         """
@@ -29,7 +32,7 @@ class TargetSelector:
             if self.state.numPellets() >174:
                 return None
             # the moment first fruit is available, go for it until you eat it.
-            elif self.state.numPellets() <= 174 and self.state.numPellets() >= 144 and self.state.fruitAt(self.state.fruitLoc) == True:
+            elif self.state.numPellets() <= 174 and self.state.numPellets() >= 144 and self.state.fruitAt(FRUIT_ROW, FRUIT_COL) == True:
                 return self.state.fruitLoc
             # any other scenario, deal normally as you would.
             else:
@@ -50,18 +53,18 @@ class TargetSelector:
                     # if super pellets exist, check for chase and scatter mode and approach super pellet accordingly.
                     if num_super_pellets > 0:
                         # is second cherry available? if so, go for it within the window
-                        if self.state.fruitAt(self.state.fruitLoc) == True and self.state.numPellets() <=74 and self.state.numPellets() >= 44:
+                        if self.state.fruitAt(FRUIT_ROW, FRUIT_COL) == True and self.state.numPellets() <=74 and self.state.numPellets() >= 44:
                             return self.state.fruitLoc
                         else:
                             if self.state.gameMode == GameModes.CHASE:
                                 return self.get_closest_super_pellet(super_pellets)
-                            elif self.state.mode == GameModes.SCATTER:
+                            elif self.state.gameMode == GameModes.SCATTER:
                                 return self.get_furthest_super_pellet(super_pellets)
                     else:
                         return None
 
-        except:
-            print("Error in finding closest pellet")
+        except Exception as e:
+            print(f"Error in finding closest pellet: {e}")
             return None
         
     def get_super_pellet_num(self):

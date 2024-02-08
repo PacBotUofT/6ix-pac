@@ -51,7 +51,7 @@ class DecisionModule:
         try:
             self.target.location = self.target.decide_target_location()
             # if None - go for the closest pellet.
-            if self.target.location is None or not self._is_target_safe(self.target.location):
+            if self.target.location is None or not self._is_pellet_safe(self.target.location):
 
                 self.target.location = self._find_closest_safe_pellet()
 
@@ -61,7 +61,7 @@ class DecisionModule:
             print(f"Error in finding closest pellet: {e}")
             return self._get_away_from_ghosts_when_cant_find_pellets()
 
-    def _is_target_safe(self, target: Location) -> bool:
+    def _is_pellet_safe(self, pellet: Location) -> bool:
         if type(pellet) is not Location:
             pelletLoc = Location(self.state)
             pelletLoc.update((pellet[0] << 8) | pellet[1])
@@ -84,7 +84,7 @@ class DecisionModule:
             (x, y)
             for x in range(GRID_WIDTH)
             for y in range(GRID_HEIGHT)
-            if self.state.pelletAt(x, y) and self._is_target_safe((x, y))
+            if self.state.pelletAt(x, y) and self._is_pellet_safe((x, y))
         ]
 
         try:
