@@ -29,10 +29,10 @@ class TargetSelector:
         """
         try:
             # if fruit is not available, for first stage sweep pellets
-            if self.state.numPellets() >174:
+            if self.state.numPellets() > 210:
                 return None
             # the moment first fruit is available, go for it until you eat it.
-            elif self.state.numPellets() <= 174 and self.state.numPellets() >= 144 and self.state.fruitAt(FRUIT_ROW, FRUIT_COL) == True:
+            elif self.state.numPellets() <= 174 and self.state.fruitAt(FRUIT_ROW, FRUIT_COL) == True and self.state.pacmanLoc.distance_to(self.state.fruitLoc) <= 30: 
                 return self.state.fruitLoc
             # any other scenario, deal normally as you would.
             else:
@@ -53,7 +53,7 @@ class TargetSelector:
                     # if super pellets exist, check for chase and scatter mode and approach super pellet accordingly.
                     if num_super_pellets > 0:
                         # is second cherry available? if so, go for it within the window
-                        if self.state.fruitAt(FRUIT_ROW, FRUIT_COL) == True and self.state.numPellets() <=74 and self.state.numPellets() >= 44:
+                        if self.state.fruitAt(FRUIT_ROW, FRUIT_COL) == True and self.state.numPellets() <=74 and self.state.pacmanLoc.distance_to(self.state.fruitLoc) <= 30:
                             return self.state.fruitLoc
                         else:
                             if self.state.gameMode == GameModes.CHASE:
