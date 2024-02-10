@@ -146,7 +146,6 @@ def move_direction_static(direction, target_steps, encoder1, encoder2):
 
 def move_robot(num_blocks, direction, acceleration=4):
     reset_encoders()
-
     target_steps = int(steps_per_block * num_blocks)
 
     # print(f"Moving {num_blocks} block(s) {direction} without gradual acceleration {acceleration}")

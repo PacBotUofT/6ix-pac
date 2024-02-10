@@ -18,10 +18,10 @@ motorS = Motor(forward=0, backward=5)
 motorW = Motor(forward=13, backward=19)
 
 # Quadrature encoder connections
-encoderN = RotaryEncoder(14, 15, max_steps=400)
-encoderE = RotaryEncoder(23, 24, max_steps=400)
-encoderS = RotaryEncoder(1, 12, max_steps=400)
-encoderW = RotaryEncoder(16, 20, max_steps=400)
+encoderN = RotaryEncoder(14, 15, max_steps=400, wrap=True)
+encoderE = RotaryEncoder(23, 24, max_steps=400, wrap=True)
+encoderS = RotaryEncoder(1, 12, max_steps=400, wrap=True)
+encoderW = RotaryEncoder(16, 20, max_steps=400,wrap=True)
 
 # All calculation in inches
 wheel_diameter = 1.850394
