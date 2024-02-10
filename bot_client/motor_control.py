@@ -152,13 +152,13 @@ def move_robot(num_blocks, direction, acceleration=4):
     # print(f"Target steps: {target_steps}")
 
     if direction == "N":
-        move_direction_static(direction, target_steps, encoderE, encoderW)
+        move_direction_static(direction, target_steps, encoderW, encoderW)
     elif direction == "S":
-        move_direction_static(direction, target_steps, encoderE, encoderE)
+        move_direction_static(direction, target_steps, encoderW, encoderE)
     elif direction == "E":
-        move_direction_static(direction, target_steps, encoderN, encoderS)
+        move_direction_static(direction, target_steps, encoderS, encoderS)
     elif direction == "W":
-        move_direction_static(direction, target_steps, encoderN, encoderN)
+        move_direction_static(direction, target_steps, encoderS, encoderN)
 
     # print("Done moving")
     reset_encoders()
