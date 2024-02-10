@@ -51,27 +51,27 @@ if check_encoder:
     print("encoder test is starting")
     reset_encoders()
     print("Moving north 1 block using E encoder")
-    while abs(encoderE.steps) < steps_per_block:
+    #while abs(encoderE.steps) < steps_per_block:
         #print(f"encoderE.steps: {encoderE.steps}")
         #control_motor_speed("N", 0.5)
-        move_robot(1, 'N')
+    move_robot(1, 'N')
     print("Moving south 1 block using W encoder")
-    while abs(encoderW.steps) < steps_per_block:
+    #while abs(encoderW.steps) < steps_per_block:
         #print(f"encoderW.steps: {encoderW.steps}")
         #control_motor_speed("S", 0.5)
-        move_robot(1, 'S')
+    move_robot(1, 'S')
     print("Moving south 1 block using W encoder")
     print("Moving east 1 block using N encoder")
-    while abs(encoderN.steps) < steps_per_block:
+    #while abs(encoderN.steps) < steps_per_block:
         #print(f"encoderN.steps: {encoderN.steps}")
         #control_motor_speed("E", 0.5)
-        move_robot(1, 'E')
+    move_robot(1, 'E')
     print("Moving south 1 block using W encoder")
     print("Moving west 1 block using S encoder")
-    while abs(encoderS.steps) < steps_per_block:
+    #while abs(encoderS.steps) < steps_per_block:
         #print(f"encoderS.steps: {encoderS.steps}")
         #control_motor_speed("W", 0.5)
-        move_robot(1, 'W')
+    move_robot(1, 'W')
     print("Moving south 1 block using W encoder")
     print("encoder test is complete")
     reset_encoders()
