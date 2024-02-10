@@ -49,23 +49,35 @@ if check_dc:
 # 2. encoders are connected and working properly
 if check_encoder:
     print("encoder test is starting")
+    
     reset_encoders()
     print("Moving north 1 block using E encoder")
-    while abs(encoderE.steps) < steps_per_block:
-        print(f"encoderE.steps: {encoderE.steps}")
-        control_motor_speed("N", 0.5)
+    #while abs(encoderE.steps) < steps_per_block:
+        #print(f"encoderE.steps: {encoderE.steps}")
+        #control_motor_speed("N", 0.5)
+    move_robot(1, 'N')
+    sleep(1)
+    reset_encoders()
     print("Moving south 1 block using W encoder")
-    while abs(encoderW.steps) < steps_per_block:
-        print(f"encoderW.steps: {encoderW.steps}")
-        control_motor_speed("S", 0.5)
+    #while abs(encoderW.steps) < steps_per_block:
+        #print(f"encoderW.steps: {encoderW.steps}")
+        #control_motor_speed("S", 0.5)
+    move_robot(1, 'S')
+    sleep(1)
+    reset_encoders()
     print("Moving east 1 block using N encoder")
-    while abs(encoderN.steps) < steps_per_block:
-        print(f"encoderN.steps: {encoderN.steps}")
-        control_motor_speed("E", 0.5)
+    #while abs(encoderN.steps) < steps_per_block:
+        #print(f"encoderN.steps: {encoderN.steps}")
+        #control_motor_speed("E", 0.5)
+    move_robot(1, 'E')
+    sleep(1)
+    reset_encoders()
     print("Moving west 1 block using S encoder")
-    while abs(encoderS.steps) < steps_per_block:
-        print(f"encoderS.steps: {encoderS.steps}")
-        control_motor_speed("W", 0.5)
+    #while abs(encoderS.steps) < steps_per_block:
+        #print(f"encoderS.steps: {encoderS.steps}")
+        #control_motor_speed("W", 0.5)
+    move_robot(1, 'W')
+    sleep(1)
     print("encoder test is complete")
     reset_encoders()
 
@@ -74,4 +86,5 @@ if set_direction:
     direction = input("Enter N, E, S, or W: ")
     distance = float(input("Enter distance: "))
     move_robot(distance, direction)
+    
 stop_motors()
