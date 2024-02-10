@@ -134,7 +134,7 @@ def gradual_speed_change(
 def move_direction_static(direction, target_steps, encoder1, encoder2):
     while abs(encoder1.steps) < target_steps:
         # print the value of ecoder steps
-        # print(f"encoder1.steps: {encoder1.steps}\n")
+        print(f"encoder1.steps: {encoder1.steps}\n")
         # print("using encoder 1 to move\n")
         control_motor_speed(direction, 1.0)
 
