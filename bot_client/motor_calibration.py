@@ -57,18 +57,21 @@ if check_encoder:
         #control_motor_speed("N", 0.5)
     move_robot(1, 'N')
     sleep(1)
+    reset_encoders()
     print("Moving south 1 block using W encoder")
     #while abs(encoderW.steps) < steps_per_block:
         #print(f"encoderW.steps: {encoderW.steps}")
         #control_motor_speed("S", 0.5)
     move_robot(1, 'S')
     sleep(1)
+    reset_encoders()
     print("Moving east 1 block using N encoder")
     #while abs(encoderN.steps) < steps_per_block:
         #print(f"encoderN.steps: {encoderN.steps}")
         #control_motor_speed("E", 0.5)
     move_robot(1, 'E')
     sleep(1)
+    reset_encoders()
     print("Moving west 1 block using S encoder")
     #while abs(encoderS.steps) < steps_per_block:
         #print(f"encoderS.steps: {encoderS.steps}")
