@@ -49,7 +49,10 @@ if check_dc:
 # 2. encoders are connected and working properly
 if check_encoder:
     print("encoder test is starting")
+    
     reset_encoders()
+    while True:
+        print(f"encoderE.steps: {encoderE.steps}")
     print("Moving north 1 block using E encoder")
     #while abs(encoderE.steps) < steps_per_block:
         #print(f"encoderE.steps: {encoderE.steps}")
