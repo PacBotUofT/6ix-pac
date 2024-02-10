@@ -11,6 +11,7 @@ def reset_encoders():
     encoderS.value = 0
     encoderW.value = 0
 
+
 def stop_motors():
     motorN.stop()
     motorE.stop()
@@ -39,12 +40,12 @@ def move_direction_static(direction, target_steps, encoder1, encoder2):
         # print the value of ecoder steps
         # print(f"encoder1.steps: {encoder1.steps}\n")
         # print("using encoder 1 to move\n")
-        control_motor_speed(direction, 1.0)
+        control_motor_speed(direction, 0.8)
 
-    #while abs(encoder2.steps) < target_steps:
-        # print(f"encoder2.steps: {encoder2.steps}\n")
-        # print("using encoder 2 to move\n")
-        # control_motor_speed(direction, 1.0)
+    # while abs(encoder2.steps) < target_steps:
+    # print(f"encoder2.steps: {encoder2.steps}\n")
+    # print("using encoder 2 to move\n")
+    # control_motor_speed(direction, 1.0)
 
 
 def move_robot(num_blocks, direction, acceleration=4):
@@ -167,17 +168,19 @@ def move_robot(num_blocks, direction, acceleration=4):
     reset_encoders()
     stop_motors()
 
+
 def rotate_motor(direction):
-    if (direction == clockwise):
+    if direction == clockwise:
         motorN.forward(0.3)
         motorS.forward(0.3)
         motorE.forward(0.3)
         motorW.forward(0.3)
-    if (direction == anticlockwise):
+    if direction == anticlockwise:
         motorN.backward(0.3)
         motorS.backward(0.3)
         motorE.backward(0.3)
         motorW.backward(0.3)
+
 
 def only_dc(num_blocks, direction, acceleration):
     if direction == "N":

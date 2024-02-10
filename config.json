@@ -1,6 +1,6 @@
 {
   "ServerIP": "192.168.0.10",
-  "WebSocketPort": 5173,
+  "WebSocketPort": 3002,
   "OneClientPerIP": false,
 
   "TrustedClientIPs": ["[::1]", "localhost", "192.168.0.10", "192.168.0.102"],

@@ -188,6 +188,7 @@ class DecisionModule:
 
             self.state.lock()
             next_move = self._get_next_move()
+            print(f"Next move: {next_move}")
             elec_move = direction_to_elec_move(next_move)
 
             move_robot(1, elec_move)
