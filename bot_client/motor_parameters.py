@@ -26,5 +26,5 @@ encoderW = RotaryEncoder(16, 20, max_steps=400)
 # All calculation in inches
 wheel_diameter = 1.850394
 wheel_circumf = (22/7) * wheel_diameter
-steps_per_rev = 40
+steps_per_rev = 20 
 steps_per_block = (3.5 * steps_per_rev) / (6.3 * wheel_circumf)
