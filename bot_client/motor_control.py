@@ -36,11 +36,17 @@ def control_motor_speed(direction, speed):
 
 def move_direction_static(direction, target_steps, encoder1, encoder2):
     reset_encoders()
+    speed = 0.75
+    count = 0
     while abs(encoder1.steps) < target_steps:
         # print the value of ecoder steps
         # print(f"encoder1.steps: {encoder1.steps}\n")
         # print("using encoder 1 to move\n")
-        control_motor_speed(direction, 0.8)
+        control_motor_speed(direction, speed)
+        count += 1
+        if count == 100 and speed <= 1:
+            speed += 0.05
+            count = 0
 
     # while abs(encoder2.steps) < target_steps:
     # print(f"encoder2.steps: {encoder2.steps}\n")
