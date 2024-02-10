@@ -185,7 +185,7 @@ class DecisionModule:
             ):
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
                 continue
-
+            print("Pacman Loc: ", self.state.pacmanLoc)
             self.state.lock()
             next_move = self._get_next_move()
             print(f"Next move: {next_move}")
