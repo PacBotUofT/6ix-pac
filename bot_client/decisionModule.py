@@ -8,8 +8,7 @@ from util import location_to_direction, direction_to_elec_move, next_move_in_dir
 from gameState import GameState, Directions, Location, GameModes
 import sys
 
-if "-elec" in sys.argv:
-    from motor_control import move_robot
+from motor_control import move_robot
 
 GRID_WIDTH = 31
 GRID_HEIGHT = 31
@@ -191,8 +190,7 @@ class DecisionModule:
             next_move = self._get_next_move()
             elec_move = direction_to_elec_move(next_move)
 
-            if "-elec" in sys.argv:
-                move_robot(1, elec_move)
+            move_robot(1, elec_move)
 
             self.state.queueAction(4, next_move)
             self.state.unlock()
