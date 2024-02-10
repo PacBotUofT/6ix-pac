@@ -105,8 +105,8 @@ class Location:
         """
 
         # Get the row and column bytes
-        row_uint8: int = loc_uint16 >> 8
-        col_uint8: int = loc_uint16 & 0xFF
+        row_uint8: int = loc_uint16 & 0xFF
+        col_uint8: int = loc_uint16 >> 8
 
         # Get the row direction (2's complement of first 2 bits)
         self.rowDir = row_uint8 >> 6
