@@ -132,6 +132,7 @@ def gradual_speed_change(
 
 
 def move_direction_static(direction, target_steps, encoder1, encoder2):
+    reset_encoders()
     while abs(encoder1.steps) < target_steps:
         # print the value of ecoder steps
         # print("using encoder 1 to move\n")
@@ -152,11 +153,11 @@ def move_robot(num_blocks, direction, acceleration=4):
     # print(f"Target steps: {target_steps}")
 
     if direction == "N":
-        move_direction_static(direction, target_steps, encoderW, encoderW)
+        move_direction_static(direction, target_steps, encoderE, encoderW)
     elif direction == "S":
         move_direction_static(direction, target_steps, encoderW, encoderE)
     elif direction == "E":
-        move_direction_static(direction, target_steps, encoderS, encoderS)
+        move_direction_static(direction, target_steps, encoderN, encoderS)
     elif direction == "W":
         move_direction_static(direction, target_steps, encoderS, encoderN)
 
