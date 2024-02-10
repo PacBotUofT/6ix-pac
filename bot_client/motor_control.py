@@ -6,7 +6,10 @@ def reset_encoders():
     encoderE.steps = 0
     encoderW.steps = 0
     encoderS.steps = 0
-
+    encoderN.value = 0
+    encoderE.value = 0
+    encoderS.value = 0
+    encoderW.value = 0
 
 def stop_motors():
     motorN.stop()
