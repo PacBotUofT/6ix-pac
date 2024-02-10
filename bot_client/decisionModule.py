@@ -179,16 +179,16 @@ class DecisionModule:
 
     async def decisionLoop(self) -> None:
         while self.state.isConnected():
+            print("Pacman Loc: ", self.state.pacmanLoc)
             if (
                 len(self.state.writeServerBuf) > 0
                 or self.state.gameMode == GameModes.PAUSED.value
             ):
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
                 continue
-            print("Pacman Loc: ", self.state.pacmanLoc)
+
             self.state.lock()
             next_move = self._get_next_move()
-            print(f"Next move: {next_move}")
             elec_move = direction_to_elec_move(next_move)
 
             move_robot(1, elec_move)
