@@ -49,6 +49,8 @@ if check_dc:
 # 2. encoders are connected and working properly
 if check_encoder:
     print("encoder test is starting")
+    while True:
+        print(encoderE.steps)
     reset_encoders()
     print("Moving north 1 block using E encoder")
     #while abs(encoderE.steps) < steps_per_block:
@@ -82,4 +84,5 @@ if set_direction:
     direction = input("Enter N, E, S, or W: ")
     distance = float(input("Enter distance: "))
     move_robot(distance, direction)
+    
 stop_motors()
