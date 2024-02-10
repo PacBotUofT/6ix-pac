@@ -173,6 +173,17 @@ def move_robot(num_blocks, direction, acceleration=4):
     motorS.stop()
     motorW.stop()
 
+def rotate_motor(direction):
+    if (direction == clockwise):
+        motorN.forward(0.3)
+        motorS.forward(0.3)
+        motorE.forward(0.3)
+        motorW.forward(0.3)
+    if (direction == anticlockwise):
+        motorN.backward(0.3)
+        motorS.backward(0.3)
+        motorE.backward(0.3)
+        motorW.backward(0.3)
 
 def only_dc(num_blocks, direction, acceleration):
     if direction == "N":

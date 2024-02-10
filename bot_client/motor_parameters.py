@@ -1,5 +1,15 @@
 from gpiozero import Motor, RotaryEncoder
 from time import sleep
+from altimu10v5.lis3mdl import LIS3MDL
+
+#IMU sensor calibration
+lis3mdl = LIS3MDL()
+lis3mdl.enable
+
+#define rotations
+clockwise=0
+anticlockwise=1
+
 
 # Motor driver connections
 motorN = Motor(forward=17, backward=27)
