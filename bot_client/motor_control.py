@@ -37,10 +37,10 @@ def move_direction_static(direction, target_steps, encoder1, encoder2):
         # print("using encoder 1 to move\n")
         control_motor_speed(direction, 1.0)
 
-    while abs(encoder2.steps) < target_steps:
+    #while abs(encoder2.steps) < target_steps:
         # print(f"encoder2.steps: {encoder2.steps}\n")
         # print("using encoder 2 to move\n")
-        control_motor_speed(direction, 1.0)
+        # control_motor_speed(direction, 1.0)
 
 
 def move_robot(num_blocks, direction, acceleration=4):
