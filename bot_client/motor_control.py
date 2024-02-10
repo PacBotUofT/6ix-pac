@@ -6,7 +6,10 @@ def reset_encoders():
     encoderE.steps = 0
     encoderW.steps = 0
     encoderS.steps = 0
-
+    encoderN.value = 0
+    encoderE.value = 0
+    encoderS.value = 0
+    encoderW.value = 0
 
 def stop_motors():
     motorN.stop()
@@ -31,16 +34,17 @@ def control_motor_speed(direction, speed):
 
 
 def move_direction_static(direction, target_steps, encoder1, encoder2):
+    reset_encoders()
     while abs(encoder1.steps) < target_steps:
         # print the value of ecoder steps
         # print(f"encoder1.steps: {encoder1.steps}\n")
         # print("using encoder 1 to move\n")
         control_motor_speed(direction, 1.0)
 
-    while abs(encoder2.steps) < target_steps:
+    #while abs(encoder2.steps) < target_steps:
         # print(f"encoder2.steps: {encoder2.steps}\n")
         # print("using encoder 2 to move\n")
-        control_motor_speed(direction, 1.0)
+        # control_motor_speed(direction, 1.0)
 
 
 def move_robot(num_blocks, direction, acceleration=4):
@@ -53,11 +57,11 @@ def move_robot(num_blocks, direction, acceleration=4):
     if direction == "N":
         move_direction_static(direction, target_steps, encoderE, encoderW)
     elif direction == "S":
-        move_direction_static(direction, target_steps, encoderW, encoderE)
+        move_direction_static(direction, target_steps, encoderE, encoderW)
     elif direction == "E":
         move_direction_static(direction, target_steps, encoderN, encoderS)
     elif direction == "W":
-        move_direction_static(direction, target_steps, encoderS, encoderN)
+        move_direction_static(direction, target_steps, encoderN, encoderS)
 
     # print("Done moving")
     reset_encoders()
@@ -131,9 +135,9 @@ def gradual_speed_change(
 
 
 def move_direction_static(direction, target_steps, encoder1, encoder2):
+    reset_encoders()
     while abs(encoder1.steps) < target_steps:
         # print the value of ecoder steps
-        # print(f"encoder1.steps: {encoder1.steps}\n")
         # print("using encoder 1 to move\n")
         control_motor_speed(direction, 1.0)
 
@@ -144,11 +148,7 @@ def move_direction_static(direction, target_steps, encoder1, encoder2):
 
 
 def move_robot(num_blocks, direction, acceleration=4):
-    encoderN.steps = 0
-    encoderE.steps = 0
-    encoderW.steps = 0
-    encoderS.steps = 0
-
+    reset_encoders()
     target_steps = int(steps_per_block * num_blocks)
 
     # print(f"Moving {num_blocks} block(s) {direction} without gradual acceleration {acceleration}")
@@ -164,15 +164,20 @@ def move_robot(num_blocks, direction, acceleration=4):
         move_direction_static(direction, target_steps, encoderS, encoderN)
 
     # print("Done moving")
-    encoderN.steps = 0
-    encoderE.steps = 0
-    encoderW.steps = 0
-    encoderS.steps = 0
-    motorN.stop()
-    motorE.stop()
-    motorS.stop()
-    motorW.stop()
+    reset_encoders()
+    stop_motors()
 
+def rotate_motor(direction):
+    if (direction == clockwise):
+        motorN.forward(0.3)
+        motorS.forward(0.3)
+        motorE.forward(0.3)
+        motorW.forward(0.3)
+    if (direction == anticlockwise):
+        motorN.backward(0.3)
+        motorS.backward(0.3)
+        motorE.backward(0.3)
+        motorW.backward(0.3)
 
 def only_dc(num_blocks, direction, acceleration):
     if direction == "N":
