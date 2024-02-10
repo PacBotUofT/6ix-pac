@@ -163,10 +163,7 @@ def move_robot(num_blocks, direction, acceleration=4):
 
     # print("Done moving")
     reset_encoders()
-    motorN.stop()
-    motorE.stop()
-    motorS.stop()
-    motorW.stop()
+    stop_motors()
 
 def rotate_motor(direction):
     if (direction == clockwise):
