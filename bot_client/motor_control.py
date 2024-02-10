@@ -31,6 +31,7 @@ def control_motor_speed(direction, speed):
 
 
 def move_direction_static(direction, target_steps, encoder1, encoder2):
+    reset_encoders()
     while abs(encoder1.steps) < target_steps:
         # print the value of ecoder steps
         # print(f"encoder1.steps: {encoder1.steps}\n")
@@ -53,11 +54,11 @@ def move_robot(num_blocks, direction, acceleration=4):
     if direction == "N":
         move_direction_static(direction, target_steps, encoderE, encoderW)
     elif direction == "S":
-        move_direction_static(direction, target_steps, encoderE, encoderE)
+        move_direction_static(direction, target_steps, encoderE, encoderW)
     elif direction == "E":
         move_direction_static(direction, target_steps, encoderN, encoderS)
     elif direction == "W":
-        move_direction_static(direction, target_steps, encoderN, encoderN)
+        move_direction_static(direction, target_steps, encoderN, encoderS)
 
     # print("Done moving")
     reset_encoders()
