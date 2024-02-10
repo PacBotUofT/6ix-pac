@@ -29,19 +29,19 @@ elif user_input == "4":
 # 1. dc motor is connected properly
 if check_dc:
     print("0.5s movement in each direction")
-    motorN.forward(0.75)
+    motorN.forward(1)
     sleep(0.5)
     motorN.stop()
 
-    motorS.forward(0.75)
+    motorS.forward(1)
     sleep(0.5)
     motorS.stop()
 
-    motorE.forward(0.75)
+    motorE.forward(1)
     sleep(0.5)
     motorE.stop()
 
-    motorW.forward(0.75)
+    motorW.forward(1)
     sleep(0.5)
     motorW.stop()
     print("dc test is complete")
