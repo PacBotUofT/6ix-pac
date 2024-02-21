@@ -215,7 +215,7 @@ func (ws *webSession) readLoop() {
 		ws.Lock()
 		{
 			// Ignore the message if rate limiting applies
-			ignored = !ws.readOk
+			ignored = false
 
 			// Rate limiting - discard all incoming messages until we send a message
 			ws.readOk = false

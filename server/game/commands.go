@@ -1,6 +1,7 @@
 package game
 
 import (
+	"encoding/json"
 	"log"
 )
 
@@ -16,6 +17,21 @@ func (gs *gameState) interpretCommand(msg []byte) {
 		} else {
 			log.Printf("\033[2m\033[35mCOMM: %c\033[0m", msg[0])
 		}
+	}
+
+	var data struct {
+		X int `json:"x"`
+		Y int `json:"y"`
+	}
+
+	// Unmarshal the message into the data struct
+	err := json.Unmarshal([]byte(msg), &data)
+
+	if err == nil {
+		x := data.X
+		y := data.Y
+		moveDirection := determineMoveDirection(gs, x, y)
+		msg[0] = byte(moveDirection)
 	}
 
 	// Decide the command type based on the first byte
@@ -44,5 +60,32 @@ func (gs *gameState) interpretCommand(msg []byte) {
 	// Move right (increase column index)
 	case 'd':
 		gs.movePacmanDir(right)
+	}
+
+}
+
+// Helper function to determine move direction based on coordinates and current location
+// Helper function to determine move direction based on coordinates and current location
+func determineMoveDirection(gs *gameState, x int, y int) rune {
+
+	// Calculate the direction based on coordinates and current location
+	deltaX := x - int(gs.pacmanLoc.row)
+	deltaY := y - int(gs.pacmanLoc.col)
+
+	log.Println("x=", x, "y=", y)
+	log.Println("gs.pacmanLoc.row: ", gs.pacmanLoc.row, "gs.pacmanLoc.col: ", gs.pacmanLoc.col)
+	log.Println("deltaX: ", deltaX, "deltaY: ", deltaY)
+
+	switch {
+	case deltaX == -1:
+		return 'w'
+	case deltaX == 1:
+		return 's'
+	case deltaY == -1:
+		return 'a'
+	case deltaY == 1:
+		return 'd'
+	default:
+		return ' '
 	}
 }
