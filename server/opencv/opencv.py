@@ -21,7 +21,7 @@ def establish_websocket_connection():
         print("Error establishing WebSocket connection:", err)
 
 
-def send_coordinates(x, y):
+def input_coordinates():
     global ws
     try:
         # Create a JSON payload with the coordinates
@@ -29,6 +29,29 @@ def send_coordinates(x, y):
         b = int(input("Enter y coordinate: "))
 
         payload = {"x": a, "y": b}
+
+        # Send the JSON payload over the WebSocket connection
+        if ws and ws.connected:
+            ws.send(json.dumps(payload))
+        else:
+            print("WebSocket connection not available. Reestablishing...")
+            establish_websocket_connection()  # Reestablish the WebSocket connection
+            if ws and ws.connected:
+                ws.send(json.dumps(payload))
+                print("Coordinates sent successfully after reestablishing connection")
+            else:
+                print("Failed to send coordinates. WebSocket connection unavailable.")
+    except websocket.WebSocketException as err:
+        print("WebSocket error:", err)
+    except Exception as err:
+        print("Error sending coordinates:", err)
+
+
+def send_coordinates(x, y):
+    global ws
+    try:
+        # Create a JSON payload with the coordinates
+        payload = {"x": x, "y": y}
 
         # Send the JSON payload over the WebSocket connection
         if ws and ws.connected:
@@ -127,9 +150,9 @@ def mainInput():
 
     # Main loop to capture and display images
     while True:
-        send_coordinates(0, 0)
+        input_coordinates()
 
 
 if __name__ == "__main__":
-    # main()
+    # main() # Uncomment this line to run the main function (OpenCV)
     mainInput()
