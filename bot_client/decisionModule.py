@@ -189,10 +189,15 @@ class DecisionModule:
 
             self.state.lock()
             next_move = self._get_next_move()
+            print(
+                f"Current location: {self.state.pacmanLoc.row}, {self.state.pacmanLoc.col}"
+            )
+            print(f"Next move: {next_move}")
             elec_move = direction_to_elec_move(next_move)
 
             if "-elec" in sys.argv:
                 move_robot(1, elec_move)
 
-            self.state.queueAction(4, next_move)
+            # self.state.queueAction(4, next_move)
             self.state.unlock()
+            await asyncio.sleep(0.01)
