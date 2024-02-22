@@ -95,12 +95,17 @@ def find_yellow_paper(frame):
         # Draw a rectangle around the yellow paper
         cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)
 
+        # Scale and adjust coordinates to fit maze
+        maze_x = int((x + w / 2) * (28 / frame.shape[1]))  # Scale x coordinate
+        maze_y = int((y + h / 2) * (31 / frame.shape[0]))  # Scale y coordinate
+
         # Send the coordinates to the server
-        send_coordinates(x, y)
+        send_coordinates(maze_x, maze_y)
 
         # Return the coordinates of the yellow paper
-        return x, y, x + w, y + h
+        return maze_x, maze_y
 
+    # If no contour found, return None
     return None
 
 
@@ -154,5 +159,5 @@ def mainInput():
 
 
 if __name__ == "__main__":
-    # main() # Uncomment this line to run the main function (OpenCV)
-    mainInput()
+    main()  # Uncomment this line to run the main function (OpenCV)
+    # mainInput()
