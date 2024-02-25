@@ -378,13 +378,11 @@ func (gs *gameState) writeScore(iteration int) {
 	score := gs.getScore()
 
 	// Write the uint16 score to the file
-	_, err = fmt.Fprintf(file, "%d,", score)
+	_, err = fmt.Fprintf(file, "%s\n%d\n----\n", time.Now().UTC(), score)
 	if err != nil {
 		// Handle the error
 		log.Printf("Error writing score: %v\n", err)
 	}
-
-	return
 }
 
 // Helper function to decrement the lives left
