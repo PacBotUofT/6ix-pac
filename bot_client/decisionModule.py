@@ -190,13 +190,15 @@ class DecisionModule:
                 continue
 
             self.state.lock()
-            
-            start_time = time.time()  # Start timer
+            if "-measure-time" in sys.argv:
+                start_time = time.time()  # Start timer
+                
             next_move = self._get_next_move()
-            end_time = time.time()  # End timer
             
-            with open("time_log.txt", "a") as file:
-                file.write(f"{end_time-start_time}\n")
+            if "-measure-time" in sys.argv:
+                end_time = time.time()  # End timer
+                with open("time_log.txt", "a") as file:
+                    file.write(f"{end_time-start_time}\n")
             
             elec_move = direction_to_elec_move(next_move)
 
