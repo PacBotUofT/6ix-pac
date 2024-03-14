@@ -8,6 +8,8 @@ from util import location_to_direction, direction_to_elec_move, next_move_in_dir
 from gameState import GameState, Directions, Location, GameModes
 import sys
 
+import time
+
 if "-elec" in sys.argv:
     from motor_control import move_robot
 
@@ -188,7 +190,16 @@ class DecisionModule:
                 continue
 
             self.state.lock()
+            if "-measure-time" in sys.argv:
+                start_time = time.time()  # Start timer
+                
             next_move = self._get_next_move()
+            
+            if "-measure-time" in sys.argv:
+                end_time = time.time()  # End timer
+                with open("time_log.txt", "a") as file:
+                    file.write(f"{end_time-start_time}\n")
+            
             elec_move = direction_to_elec_move(next_move)
 
             if "-elec" in sys.argv:
