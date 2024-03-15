@@ -7,8 +7,9 @@ from util import location_to_direction, direction_to_elec_move, next_move_in_dir
 
 from gameState import GameState, Directions, Location, GameModes
 import sys
-
 import time
+
+measure_time_enabled = "-measure-time" in sys.argv
 
 if "-elec" in sys.argv:
     from motor_control import move_robot
@@ -181,7 +182,6 @@ class DecisionModule:
         return None
 
     async def decisionLoop(self) -> None:
-        measure_time_enabled = "-measure-time" in sys.argv
         while self.state.isConnected():
             if (
                 len(self.state.writeServerBuf) > 0
