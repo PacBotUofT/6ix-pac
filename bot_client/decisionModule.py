@@ -181,6 +181,7 @@ class DecisionModule:
         return None
 
     async def decisionLoop(self) -> None:
+        measure_time_enabled = "-measure-time" in sys.argv
         while self.state.isConnected():
             if (
                 len(self.state.writeServerBuf) > 0
@@ -190,12 +191,13 @@ class DecisionModule:
                 continue
 
             self.state.lock()
-            if "-measure-time" in sys.argv:
+            
+            if measure_time_enabled:
                 start_time = time.time()  # Start timer
                 
             next_move = self._get_next_move()
             
-            if "-measure-time" in sys.argv:
+            if measure_time_enabled:
                 end_time = time.time()  # End timer
                 with open("time_log.txt", "a") as file:
                     file.write(f"{end_time-start_time}\n")
