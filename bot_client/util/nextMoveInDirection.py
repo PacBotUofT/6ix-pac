@@ -9,13 +9,13 @@ def next_move_in_direction(
 
     match direction:
         case Directions.UP:
-            col += 1
-        case Directions.DOWN:
-            col -= 1
-        case Directions.LEFT:
             row -= 1
-        case Directions.RIGHT:
+        case Directions.DOWN:
             row += 1
+        case Directions.LEFT:
+            col -= 1
+        case Directions.RIGHT:
+            col += 1
 
     new_location.update((row << 8) | col)
 
