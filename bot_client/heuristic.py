@@ -12,7 +12,9 @@ class Heuristic:
     def __init__(self, state: GameState):
         self.state = state
         self.heuristics = [
-            self._manhattan_distance,
+            # self._manhattan_distance,
+            self._num_pellets_on_board,
+            self._closest_pellet_by_manhattan_distance,
             self._avoid_too_close_to_normal_ghosts,
             self._prefer_close_to_scared_ghosts,
             self._cluster_heuristic,
@@ -25,6 +27,23 @@ class Heuristic:
 
     def _manhattan_distance(self):
         return self.curr.distance_to(self.target)
+
+    def _num_pellets_on_board(self):
+        score = 0
+        for row in range(31):
+            for col in range(31):
+                if self.state.pelletAt(row, col):
+                    score += 1
+        return score / 80 # change?
+
+    def _closest_pellet_by_manhattan_distance(self):
+        min_dist = float("inf")
+        for row in range(31):
+            for col in range(31):
+                if not self.state.pelletAt(row, col):
+                    continue
+                min_dist = min(min_dist, abs(self.state.pacmanLoc.row - row) + abs(self.state.pacmanLoc.col - col))
+        return min_dist
 
     def _avoid_too_close_to_normal_ghosts(self):
         """
@@ -90,9 +109,9 @@ class Heuristic:
             return 0
         return self._clusters[cluster_num].magnitude
 
-    def get_overall_heuristic(self, curr: Location, target: Location):
+    def get_overall_heuristic(self):
+        curr = self.state.pacmanLoc
         self.curr = curr
-        self.target = target
 
         best_heuristic_score = float("-inf")  # Initialize with negative infinity
 
