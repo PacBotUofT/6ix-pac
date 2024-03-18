@@ -4,6 +4,7 @@ from typing import List, Tuple
 from algo import Node
 from heuristic import Heuristic
 from util import location_to_direction, direction_to_elec_move, next_move_in_direction
+import copy
 
 from gameState import GameState, Directions, Location, GameModes
 import sys
@@ -14,6 +15,7 @@ if "-elec" in sys.argv:
 GRID_WIDTH = 31
 GRID_HEIGHT = 31
 DISTANCE_THRESHOLD = 5
+MINMAX_ITERATIONS = 5
 
 ALL_DIRECTIONS = [
     Directions.UP,
@@ -24,6 +26,37 @@ ALL_DIRECTIONS = [
 
 SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
 
+
+class DecisionNode:
+    def __init__(self, score: int, loc: Location):
+        self.score = score
+        self.loc = loc
+        self.children = []
+
+    def get_min_score(self) -> int:
+        res = float("inf")
+        for child in self.children:
+            res = min(res, child.score)
+        return res
+
+    def add_child(self, node):
+        self.children.append(node)
+
+    def minmax_path(self) -> (int, List[Location]):
+        if len(self.children) > 0:
+            min_score = float("inf")
+            path = None
+            for child in self.children:
+                (min_score_cndt, path_cndt) = child.minmax_path()
+                if min_score_cndt < min_score:
+                    min_score = min_score_cndt
+                    path = path_cndt
+
+            if path:
+                path.append(self.loc)
+            return (min_score, path)
+        else:
+            return (self.score, [self.loc])
 
 class DecisionModule:
     """
@@ -39,6 +72,7 @@ class DecisionModule:
         # Game state object to store the game information
         self.state = state
         self.heuristic = Heuristic(state)
+        self.path = []
 
     # TODO: Consider chase vs scatter mode.
     def _get_target(self) -> Location:
@@ -122,61 +156,70 @@ class DecisionModule:
     def _get_next_move(self) -> Directions:
         target = self._get_target()
         start = self.state.pacmanLoc
-        path = self._algo(start, target)
-        if path is not None and len(path) > 0:
-            _move = path[0]
+
+        if not self.path or len(self.path) == 0:
+            print("compute...")
+            self.path = self._algo(start)
+            print("done")
+
+        if self.path and len(self.path) > 0:
+            _move = self.path.pop(-1)
             move = location_to_direction(start, _move)
+            print(start, _move, direction_to_elec_move(move))
             return move
 
         print("No path found")
         return Directions.NONE
 
-    def _algo(self, start: Location, target: Location) -> List[Location]:
-        open_list: List[Node] = list()
-        closed_set = set()
-        head = Node(start, None)
-        head.g = 0
-        head.h = self.heuristic.get_overall_heuristic(start, target)
-        head.f = head.h
-        heapq.heappush(open_list, head)
+    def _add_decision_iteration(self, gameState, decision_node, depth):
+        ghost_plans = [
+            next_move_in_direction(g.location, g.guessPlan()) for g in gameState.ghosts
+        ]
 
-        while open_list:
-            curr = heapq.heappop(open_list)
-            if curr.position.at(target.row, target.col):
-                path: List[Location] = []
-                while curr.position != start:
-                    try:
-                        path.append(curr.position)
-                        curr = curr.parent
-                    except Exception as e:
-                        print(f"Error: {e}")
-                        break
-                path.reverse()
-                return path
+        all_possible_moves = map(
+            lambda d: (d, next_move_in_direction(gameState.pacmanLoc, d)), ALL_DIRECTIONS
+        )
 
-            closed_set.add(Location.__str__(curr.position))
-            all_neighbors = map(
-                lambda dir: (curr.position.row + dir[0], curr.position.col + dir[1]),
-                [(1, 0), (-1, 0), (0, 1), (0, -1)],
-            )
+        valid_moves = filter(
+            lambda loc: not gameState.wallAt(loc[1].row, loc[1].col)
+            and loc[1] not in ghost_plans,
+            all_possible_moves,
+        )
 
-            valid_neighbors = filter(
-                lambda pos: not self.state.wallAt(pos[0], pos[1]),
-                all_neighbors,
-            )
+        for move in valid_moves:
+            state_copy = copy.deepcopy(gameState) # PRIORITY FIX!
 
-            for neighbor in valid_neighbors:
-                if str(neighbor) in closed_set:
-                    continue
-                loc = Location(self.state)
-                loc.update((neighbor[0] << 8) | neighbor[1])
-                node = Node(loc, curr)
-                node.g = curr.g + 1
-                node.h = self.heuristic.get_overall_heuristic(loc, target)
-                node.f = node.g + node.h
-                heapq.heappush(open_list, node)
+            node = None
 
-        return None
+            if state_copy.simulateAction(1, move[0]):
+                h = Heuristic(state_copy)
+                node = DecisionNode(h.get_overall_heuristic(), state_copy.pacmanLoc)
+            else:
+                node = DecisionNode(float("inf"), state_copy.pacmanLoc)
+
+            decision_node.add_child(node)
+
+            if depth == MINMAX_ITERATIONS:
+                return
+            else:
+                self._add_decision_iteration(state_copy, node, depth+1)
+
+    def _build_decision_tree(self, gameState, start: Location) -> DecisionNode:
+        self.heuristic = Heuristic(gameState)
+        root = DecisionNode(self.heuristic.get_overall_heuristic(), start)
+        self._add_decision_iteration(gameState, root, 1)
+        return root
+
+    def _algo(self, start: Location) -> List[Location]:
+        decision_tree = self._build_decision_tree(self.state, self.state.pacmanLoc)
+        path = decision_tree.minmax_path()
+        print("heuristic score:", path[0])
+        p = path[1].copy()
+        p.reverse()
+        print("planned path:")
+        for x in p:
+            print((x.row, x.col))
+        return path[1][:-1]
 
     async def decisionLoop(self) -> None:
         while self.state.isConnected():
