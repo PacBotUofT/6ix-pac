@@ -7,6 +7,12 @@ import websocket
 SERVER_URL = "ws://localhost:3002/ws_endpoint"
 ws = None  # Global variable to hold the WebSocket connection
 
+# Conversion factor from real-life inches to game engine units (1 unit in engine = 3.5 inches in real life)
+CONVERSION_FACTOR = 1 / (3.5 * 3.5 * 3.5)
+
+MAZE_ORIGIN_X = 29
+MAZE_ORIGIN_Y = 24
+
 
 def establish_websocket_connection():
     global ws
@@ -93,26 +99,41 @@ def find_flag(frame):
     # Find contours in the mask
     contours, _ = cv2.findContours(mask_red, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
-    # Check if any contour is found
     if contours:
         # Get the largest contour (assumed to be the entire red flag)
         largest_contour = max(contours, key=cv2.contourArea)
-
-        # Get the bounding box of the contour
         x, y, w, h = cv2.boundingRect(largest_contour)
 
-        # Calculate the center of the flag
+        # Calculate the center of the flag in pixel coordinates
         flag_center_x = x + w // 2
         flag_center_y = y + h // 2
 
-        # Send the coordinates to the server
-        send_coordinates(flag_center_x, flag_center_y)
+        print("Flag center:", flag_center_x, flag_center_y)
 
-        # Draw a rectangle around the flag
+        # Apply conversion to game engine units
+        flag_center_x_in_game_units = int(
+            flag_center_x * CONVERSION_FACTOR
+        )  # Each unit in engine is 3.5 inches
+        flag_center_y_in_game_units = int(flag_center_y * CONVERSION_FACTOR)
+
+        # Translate to maze coordinates based on maze origin and orientation
+        # Maze origin is bottom-right, moving upwards and to the left
+
+        maze_x = MAZE_ORIGIN_X - flag_center_x_in_game_units
+        maze_y = MAZE_ORIGIN_Y - flag_center_y_in_game_units
+
+        # Ensure maze coordinates are within bounds of maze
+        maze_x = min(max(1, maze_x), 28)  # Minimum 1, Maximum 28
+        maze_y = min(max(1, maze_y), 31)  # Minimum 1, Maximum 31
+
+        # Send the translated maze coordinates to the server
+        send_coordinates(maze_x, maze_y)
+
+        # Draw a rectangle around the flag (in original pixel coordinates)
         cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)
-
-        # Return the coordinates of the flag center
-        return flag_center_x, flag_center_y
+        print("Maze:", maze_x, maze_y)
+        # Return the translated maze coordinates
+        return maze_x, maze_y
 
     # If red flag not found, return None
     return None
