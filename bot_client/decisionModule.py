@@ -72,7 +72,7 @@ class DecisionModule:
 
         normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
         return all(
-            pellet.distance_to(g.location) > distance_threshold for g in normal_ghosts
+            pellet.distance_to(g.location) > DISTANCE_THRESHOLD for g in normal_ghosts
         )
 
     def _find_closest_safe_pellet(self) -> Location:
