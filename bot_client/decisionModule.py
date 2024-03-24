@@ -3,7 +3,7 @@ import heapq
 from typing import List, Tuple
 from algo import Node
 from heuristic import Heuristic
-from target import Target
+from target import TargetSelector
 from util import location_to_direction, direction_to_elec_move, next_move_in_direction
 
 from gameState import GameState, Directions, Location, GameModes
@@ -28,7 +28,7 @@ ALL_DIRECTIONS = [
 
 SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
 
-FRUITS = [0, 0]
+FRUITS_PRESENT = [0, 0]
 
 
 class DecisionModule:
@@ -45,16 +45,21 @@ class DecisionModule:
         # Game state object to store the game information
         self.state = state
         self.heuristic = Heuristic(state)
-        self.target = None
+        self.target = TargetSelector(state)
+        self.previous_target_location = None
 
     # TODO: Consider chase vs scatter mode.
     def _get_target(self) -> Location:
+
         try:
-            self.target = Target(self.state, self.state.fruitsAvailable)
+            self.target.location = self.target.decide_target_location()
             # if None - go for the closest pellet.
-            if self.target.location is None:
+            if self.target.location is None or not self._is_pellet_safe(self.target.location):
+
                 self.target.location = self._find_closest_safe_pellet()
+
             return self.target.location
+        
         except Exception as e:
             print(f"Error in finding closest pellet: {e}")
             return self._get_away_from_ghosts_when_cant_find_pellets()
@@ -131,11 +136,11 @@ class DecisionModule:
         return best_move
 
     def _get_next_move(self) -> Directions:
-        target = self._get_target()
+        target_location = self._get_target()
         # need to insert the target logic here.
-        # gunin / hitarth pls look into it if you can.
+
         start = self.state.pacmanLoc
-        path = self._algo(start, target)
+        path = self._algo(start, target_location)
         if path is not None and len(path) > 0:
             _move = path[0]
             move = location_to_direction(start, _move)
@@ -197,7 +202,7 @@ class DecisionModule:
                 len(self.state.writeServerBuf) > 0
                 or self.state.gameMode == GameModes.PAUSED.value
             ):
-                await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
+                await asyncio.sleep(0.2)  # change if pacman isn't moving as expected
                 continue
 
             self.state.lock()
