@@ -70,42 +70,51 @@ def send_coordinates(x, y):
         print("Error sending coordinates:", err)
 
 
-def find_yellow_paper(frame):
+def find_flag(frame):
     # Convert the frame to HSV color space
     hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
 
-    # Define the range of yellow color in HSV
-    lower_yellow = np.array([20, 100, 100])
-    upper_yellow = np.array([30, 255, 255])
+    # Define the range of RED color in HSV
+    lower_red1 = np.array([0, 100, 100])
+    upper_red1 = np.array([10, 255, 255])
+    lower_red2 = np.array([160, 100, 100])
+    upper_red2 = np.array([179, 255, 255])
 
-    # Threshold the HSV image to get only yellow colors
-    mask = cv2.inRange(hsv, lower_yellow, upper_yellow)
+    # Threshold the HSV image to get RED color regions
+    mask_red1 = cv2.inRange(hsv, lower_red1, upper_red1)
+    mask_red2 = cv2.inRange(hsv, lower_red2, upper_red2)
+    mask_red = cv2.bitwise_or(mask_red1, mask_red2)
+
+    # Apply morphological operations to clean up the mask
+    kernel = np.ones((5, 5), np.uint8)
+    mask_red = cv2.morphologyEx(mask_red, cv2.MORPH_CLOSE, kernel)
+    mask_red = cv2.morphologyEx(mask_red, cv2.MORPH_OPEN, kernel)
 
     # Find contours in the mask
-    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    contours, _ = cv2.findContours(mask_red, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
     # Check if any contour is found
     if contours:
-        # Get the largest contour (assuming the yellow paper is the largest yellow area)
+        # Get the largest contour (assumed to be the entire red flag)
         largest_contour = max(contours, key=cv2.contourArea)
 
         # Get the bounding box of the contour
         x, y, w, h = cv2.boundingRect(largest_contour)
 
-        # Draw a rectangle around the yellow paper
-        cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)
-
-        # Scale and adjust coordinates to fit maze
-        maze_x = int((x + w / 2) * (28 / frame.shape[1]))  # Scale x coordinate
-        maze_y = int((y + h / 2) * (31 / frame.shape[0]))  # Scale y coordinate
+        # Calculate the center of the flag
+        flag_center_x = x + w // 2
+        flag_center_y = y + h // 2
 
         # Send the coordinates to the server
-        send_coordinates(maze_x, maze_y)
+        send_coordinates(flag_center_x, flag_center_y)
 
-        # Return the coordinates of the yellow paper
-        return maze_x, maze_y
+        # Draw a rectangle around the flag
+        cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)
 
-    # If no contour found, return None
+        # Return the coordinates of the flag center
+        return flag_center_x, flag_center_y
+
+    # If red flag not found, return None
     return None
 
 
@@ -127,7 +136,7 @@ def main():
         ret, frame = cap.read()
 
         # Find yellow paper and get its coordinates
-        yellow_paper_coords = find_yellow_paper(frame)
+        yellow_paper_coords = find_flag(frame)
 
         # Display the captured frame
         cv2.imshow("Webcam", frame)
