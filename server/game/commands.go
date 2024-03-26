@@ -30,6 +30,27 @@ func (gs *gameState) interpretCommand(msg []byte) {
 	if err == nil {
 		x := data.X
 		y := data.Y
+
+		// this block allows pacman to jump
+		pLoc := gs.pacmanLoc
+
+		type locationState struct {
+			row int8  // Row
+			col int8  // Col
+			dir uint8 // Index of the direction, within the direction arrays
+		}
+
+		// Update the coordinates of the pacman location
+		updateStruct := locationState{
+			row: int8(y),
+			col: int8(x),
+			dir: pLoc.dir,
+		}
+
+		pLoc.updateCoords(updateStruct.row, updateStruct.col)
+
+		return
+
 		moveDirection := determineMoveDirection(gs, x, y)
 		msg[0] = byte(moveDirection)
 	}
