@@ -22,7 +22,6 @@ class TargetSelector:
         # Game state object to store the game information
         self.location = None
 
-    # def decide_target_location(self, fruitsAvailable: list[int]) -> Location:
     def decide_target_location(self) -> Location:
         """
         Decide the target location for the pacman
@@ -42,7 +41,10 @@ class TargetSelector:
                 ]
                 # if frightened ghost exists, find the closest one.
                 if len(frightened_ghosts) > 0:
-                    return self.get_closest_frightened_ghost(frightened_ghosts)
+                    loc_to_return = self.get_closest_frightened_ghost(frightened_ghosts)
+                    if self.state.pacmanLoc.distance_to(loc_to_return) > 15 :
+                        return None
+                    return loc_to_return
 
                 # else, check the mode of the game and see what is next.
                 # if there are super pellets, go for either the closest or the furthest depending on the mode.
@@ -59,14 +61,14 @@ class TargetSelector:
                             if self.state.gameMode == GameModes.CHASE:
                                 return self.get_closest_super_pellet(super_pellets)
                             elif self.state.gameMode == GameModes.SCATTER:
-                                return self.get_furthest_super_pellet(super_pellets)
+                                return None
                     else:
                         return None
 
         except Exception as e:
             print(f"Error in finding closest pellet: {e}")
             return None
-        
+
     def get_super_pellet_num(self):
         """
         Get the number of super pellets in the game

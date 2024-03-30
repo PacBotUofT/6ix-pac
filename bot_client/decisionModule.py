@@ -82,13 +82,21 @@ class DecisionModule:
 
         If no pellets are found, it tries to run away from all ghosts
         """
-
-        safe_pellets = [
+        safe_pellets = []
+        if self.state.gameMode == GameModes.SCATTER:
+            safe_pellets = [
             (x, y)
-            for x in range(GRID_WIDTH)
-            for y in range(GRID_HEIGHT)
+            for x in range(5, 23)
+            for y in range(5, 23)
             if self.state.pelletAt(x, y) and self._is_pellet_safe((x, y))
         ]
+        else:
+            safe_pellets = [
+                (x, y)
+                for x in range(GRID_WIDTH)
+                for y in range(GRID_HEIGHT)
+                if self.state.pelletAt(x, y) and self._is_pellet_safe((x, y))
+            ]
 
         try:
             x, y = min(
@@ -104,7 +112,7 @@ class DecisionModule:
         except Exception as e:
             print(f"Error in _find_closest_safe_pellet: {e}")
             return self._get_away_from_ghosts_when_cant_find_pellets()
-
+        
     def _get_away_from_ghosts_when_cant_find_pellets(self):
         print("No pellets found, running away from ghosts")
         ghost_plans = [
@@ -203,6 +211,7 @@ class DecisionModule:
                 await asyncio.sleep(0.2)  # change if pacman isn't moving as expected
                 continue
 
+            print(self.state.pacmanLoc.row, self.state.pacmanLoc.col)
             self.state.lock()
             
             if measure_time_enabled:
