@@ -6,8 +6,8 @@ import websocket
 SERVER_URL = "ws://localhost:3002/ws_endpoint"
 ws = None  # Global variable to hold the WebSocket connection
 
-# Global variables to store clicked points
-points = []
+# top-left, top-right, bottom-right, bottom-left
+points = [(601, 235), (1274, 333), (1405, 989), (232, 850)]
 
 
 def establish_websocket_connection():
@@ -47,30 +47,6 @@ def send_coordinates(x, y):
 
 
 def flatten_maze(image):
-    global points
-    cv2.imshow("Select Maze Corners", image)
-
-    def click_callback(event, x, y, flags, param):
-        nonlocal image
-        if event == cv2.EVENT_LBUTTONDOWN:
-            points.append((x, y))
-            cv2.circle(image, (x, y), 5, (0, 255, 0), -1)
-            cv2.imshow("Select Maze Corners", image)
-
-    if len(points) < 4:
-        cv2.setMouseCallback("Select Maze Corners", click_callback)
-
-    while len(points) < 4:
-        key = cv2.waitKey(1) & 0xFF
-        if key == ord("q"):  # Press 'q' to exit without selecting all points
-            cv2.destroyWindow("Select Maze Corners")
-            return None
-        elif key == ord("r"):  # Press 'r' to reset points
-            points = []
-    if len(points) == 4:
-        print("Points selected:", points)
-        cv2.destroyWindow("Select Maze Corners")
-
     # Define the destination points for the perspective transform
     dest_points = np.array([(0, 0), (800, 0), (800, 800), (0, 800)], dtype=np.float32)
 
