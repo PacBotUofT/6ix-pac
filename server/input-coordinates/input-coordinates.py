@@ -5,12 +5,6 @@ import websocket
 SERVER_URL = "ws://localhost:3002/ws_endpoint"
 ws = None  # Global variable to hold the WebSocket connection
 
-# Conversion factor from real-life inches to game engine units (1 unit in engine = 3.5 inches in real life)
-CONVERSION_FACTOR = 1 / (3.5 * 3.5 * 3.5)
-
-MAZE_ORIGIN_X = 29
-MAZE_ORIGIN_Y = 24
-
 
 def establish_websocket_connection():
     global ws
