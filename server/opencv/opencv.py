@@ -7,7 +7,12 @@ SERVER_URL = "ws://localhost:3002/ws_endpoint"
 ws = None  # Global variable to hold the WebSocket connection
 
 # top-left, top-right, bottom-right, bottom-left
-points = [(601, 235), (1274, 333), (1405, 989), (232, 850)]
+points = [
+    (1405, 989),
+    (232, 850),
+    (601, 235),
+    (1274, 333),
+]
 
 
 def establish_websocket_connection():
@@ -117,9 +122,6 @@ def main():
         print("Error: Could not open webcam")
         exit()
 
-    ret, frame = cap.read()
-    flattened_maze = flatten_maze(frame)
-
     while True:
         # Capture frame-by-frame
         ret, frame = cap.read()
@@ -127,6 +129,8 @@ def main():
         if not ret:
             print("Error reading frame.")
             break
+
+        flattened_maze = flatten_maze(frame)
 
         if flattened_maze is None:
             print("Exiting without selecting points.")
@@ -139,7 +143,7 @@ def main():
         for coord in red_coordinates:
             cv2.circle(flattened_maze, coord, 5, (0, 0, 255), -1)
 
-        print(red_coordinates)
+        print("red_coordinates = ", red_coordinates)
 
         cv2.imshow("Webcam", flattened_maze)
 
