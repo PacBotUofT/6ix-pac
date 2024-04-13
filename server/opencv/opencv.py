@@ -6,11 +6,8 @@ import websocket
 SERVER_URL = "ws://localhost:3002/ws_endpoint"
 ws = None  # Global variable to hold the WebSocket connection
 
-# Conversion factor from real-life inches to game engine units (1 unit in engine = 3.5 inches in real life)
-CONVERSION_FACTOR = 1 / (3.5 * 3.5 * 3.5)
-
-MAZE_ORIGIN_X = 29
-MAZE_ORIGIN_Y = 24
+# Global variables to store clicked points
+points = []
 
 
 def establish_websocket_connection():
@@ -49,100 +46,133 @@ def send_coordinates(x, y):
         print("Error sending coordinates:", err)
 
 
-def find_flag(frame):
-    # Convert the frame to HSV color space
-    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+def flatten_maze(image):
+    global points
+    cv2.imshow("Select Maze Corners", image)
 
-    # Define the range of RED color in HSV
-    lower_red1 = np.array([0, 100, 100])
-    upper_red1 = np.array([10, 255, 255])
-    lower_red2 = np.array([160, 100, 100])
-    upper_red2 = np.array([179, 255, 255])
+    def click_callback(event, x, y, flags, param):
+        nonlocal image
+        if event == cv2.EVENT_LBUTTONDOWN:
+            points.append((x, y))
+            cv2.circle(image, (x, y), 5, (0, 255, 0), -1)
+            cv2.imshow("Select Maze Corners", image)
 
-    # Threshold the HSV image to get RED color regions
-    mask_red1 = cv2.inRange(hsv, lower_red1, upper_red1)
-    mask_red2 = cv2.inRange(hsv, lower_red2, upper_red2)
-    mask_red = cv2.bitwise_or(mask_red1, mask_red2)
+    if len(points) < 4:
+        cv2.setMouseCallback("Select Maze Corners", click_callback)
 
-    # Apply morphological operations to clean up the mask
-    kernel = np.ones((5, 5), np.uint8)
-    mask_red = cv2.morphologyEx(mask_red, cv2.MORPH_CLOSE, kernel)
-    mask_red = cv2.morphologyEx(mask_red, cv2.MORPH_OPEN, kernel)
+    while len(points) < 4:
+        key = cv2.waitKey(1) & 0xFF
+        if key == ord("q"):  # Press 'q' to exit without selecting all points
+            cv2.destroyWindow("Select Maze Corners")
+            return None
+        elif key == ord("r"):  # Press 'r' to reset points
+            points = []
+    if len(points) == 4:
+        print("Points selected:", points)
+        cv2.destroyWindow("Select Maze Corners")
 
-    # Find contours in the mask
-    contours, _ = cv2.findContours(mask_red, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    # Define the destination points for the perspective transform
+    dest_points = np.array([(0, 0), (800, 0), (800, 800), (0, 800)], dtype=np.float32)
 
-    if contours:
-        # Get the largest contour (assumed to be the entire red flag)
-        largest_contour = max(contours, key=cv2.contourArea)
-        x, y, w, h = cv2.boundingRect(largest_contour)
+    # Calculate perspective transform matrix
+    src_points = np.array(points, dtype=np.float32)
+    matrix = cv2.getPerspectiveTransform(src_points, dest_points)
 
-        # Calculate the center of the flag in pixel coordinates
-        flag_center_x = x + w // 2
-        flag_center_y = y + h // 2
+    # Warp the image using the perspective transform
+    warped_image = cv2.warpPerspective(image, matrix, (800, 800))
 
-        print("Flag center:", flag_center_x, flag_center_y)
+    return warped_image
 
-        # Apply conversion to game engine units
-        flag_center_x_in_game_units = int(
-            flag_center_x * CONVERSION_FACTOR
-        )  # Each unit in engine is 3.5 inches
-        flag_center_y_in_game_units = int(flag_center_y * CONVERSION_FACTOR)
 
-        # Translate to maze coordinates based on maze origin and orientation
-        # Maze origin is bottom-right, moving upwards and to the left
+def detect_red(image):
+    # Convert BGR to HSV
+    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
 
-        maze_x = MAZE_ORIGIN_X - flag_center_x_in_game_units
-        maze_y = MAZE_ORIGIN_Y - flag_center_y_in_game_units
+    # Define range of red color in HSV
+    lower_red = np.array([0, 100, 100])
+    upper_red = np.array([10, 255, 255])
 
-        # Ensure maze coordinates are within bounds of maze
-        maze_x = min(max(1, maze_x), 28)  # Minimum 1, Maximum 28
-        maze_y = min(max(1, maze_y), 31)  # Minimum 1, Maximum 31
+    # Threshold the HSV image to get only red colors
+    mask1 = cv2.inRange(hsv, lower_red, upper_red)
 
-        # Send the translated maze coordinates to the server
-        send_coordinates(maze_x, maze_y)
+    # Define range of red color in HSV (this range wraps around the color spectrum)
+    lower_red = np.array([170, 100, 100])
+    upper_red = np.array([180, 255, 255])
 
-        # Draw a rectangle around the flag (in original pixel coordinates)
-        cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)
-        print("Maze:", maze_x, maze_y)
-        # Return the translated maze coordinates
-        return maze_x, maze_y
+    # Threshold the HSV image to get only red colors
+    mask2 = cv2.inRange(hsv, lower_red, upper_red)
 
-    # If red flag not found, return None
-    return None
+    # Combine masks
+    mask = mask1 + mask2
+
+    # Bitwise-AND mask and original image
+    res = cv2.bitwise_and(image, image, mask=mask)
+
+    # Find contours
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    # List to store coordinates
+    coordinates = []
+
+    for contour in contours:
+        # Calculate centroid of the contour
+        M = cv2.moments(contour)
+        if M["m00"] != 0:
+            cX = int(M["m10"] / M["m00"])
+            cY = int(M["m01"] / M["m00"])
+            coordinates.append((cX, cY))
+
+    if coordinates:
+        x, y = coordinates[0]
+        send_coordinates(x, y)
+
+    return res, coordinates
 
 
 def main():
     # Establish the WebSocket connection
     establish_websocket_connection()
 
-    # Open the webcam
+    # Create a VideoCapture object to capture video from the camera
     cap = cv2.VideoCapture(0)
 
     # Check if the webcam is opened successfully
     if not cap.isOpened():
         print("Error: Could not open webcam")
-        return
+        exit()
 
-    # Main loop to capture and display images
+    ret, frame = cap.read()
+    flattened_maze = flatten_maze(frame)
+
     while True:
         # Capture frame-by-frame
         ret, frame = cap.read()
 
-        # Find yellow paper and get its coordinates
-        yellow_paper_coords = find_flag(frame)
-
-        # Display the captured frame
-        cv2.imshow("Webcam", frame)
-
-        # Check for key press
-        if cv2.waitKey(1) & 0xFF == ord("q"):
+        if not ret:
+            print("Error reading frame.")
             break
 
-        # if yellow_paper_coords is not None:
-        #     print("Yellow paper coordinates: ", yellow_paper_coords)
+        if flattened_maze is None:
+            print("Exiting without selecting points.")
+            break
 
-    # Release the webcam and close all OpenCV windows
+        # Detect red objects and get coordinates
+        red_objects, red_coordinates = detect_red(flattened_maze)
+
+        # Draw red object coordinates on the frame
+        for coord in red_coordinates:
+            cv2.circle(flattened_maze, coord, 5, (0, 0, 255), -1)
+
+        print(red_coordinates)
+
+        cv2.imshow("Webcam", flattened_maze)
+
+        # Check for key press
+        key = cv2.waitKey(1) & 0xFF
+        if key == ord("q"):
+            break
+
+    # Release the VideoCapture object and close all windows
     cap.release()
     cv2.destroyAllWindows()
 
