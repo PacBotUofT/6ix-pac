@@ -14,6 +14,47 @@ points = [
     (1274, 333),
 ]
 
+simulator_points = [
+    [32, 50],
+    [786, 78],
+    [18, 779],
+    [770, 779],
+]
+
+game_points = [
+    [1, 1],
+    [26, 1],
+    [1, 30],
+    [26, 30],
+]
+
+# Calculate the transformation matrix
+# We'll calculate a, b, c, d from the formula: Game = [a b; c d] * Simulator
+# Here we have two equations:
+# game_x = a * simulator_x + b
+# game_y = c * simulator_y + d
+
+# For the first pair of points:
+a = (game_points[1][0] - game_points[0][0]) / (
+    simulator_points[1][0] - simulator_points[0][0]
+)
+b = game_points[0][0] - a * simulator_points[0][0]
+c = (game_points[2][1] - game_points[0][1]) / (
+    simulator_points[2][1] - simulator_points[0][1]
+)
+d = game_points[0][1] - c * simulator_points[0][1]
+
+
+# Test the transformation
+def transform_coordinates(simulator_x, simulator_y):
+    game_x = a * simulator_x + b
+    game_y = c * simulator_y + d
+
+    # Game coordinates are bounded
+    game_x = max(1, min(26, round(game_x)))
+    game_y = max(1, min(30, round(game_y)))
+    return int(game_x), int(game_y)
+
 
 def establish_websocket_connection():
     global ws
@@ -91,6 +132,8 @@ def detect_red(image):
 
     if coordinates:
         x, y = coordinates[0]
+        x, y = transform_coordinates(x, y)
+        print("Sending coordinates:", x, y)
         send_coordinates(x, y)
 
     return res, coordinates
@@ -123,7 +166,7 @@ def main():
         for coord in red_coordinates:
             cv2.circle(flattened_maze, coord, 5, (0, 0, 255), -1)
 
-        print("red_coordinates = ", red_coordinates)
+        # print("red_coordinates = ", red_coordinates)
 
         cv2.imshow("Webcam", flattened_maze)
 
