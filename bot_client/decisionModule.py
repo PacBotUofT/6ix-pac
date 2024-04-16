@@ -47,7 +47,7 @@ class DecisionModule:
         self.heuristic = Heuristic(state)
         self.target = TargetSelector(state)
         self.previous_target_location = None
-
+    
     # TODO: Consider chase vs scatter mode.
     def _get_target(self) -> Location:
 
@@ -83,20 +83,18 @@ class DecisionModule:
         If no pellets are found, it tries to run away from all ghosts
         """
         safe_pellets = []
+        low, high_x, high_y = 0, GRID_WIDTH, GRID_HEIGHT
         if self.state.gameMode == GameModes.SCATTER:
-            safe_pellets = [
-            (x, y)
-            for x in range(5, 23)
-            for y in range(5, 23)
-            if self.state.pelletAt(x, y) and self._is_pellet_safe((x, y))
+            low = 5
+            high_x = 23
+            high_y = 23
+
+        safe_pellets = [
+        (x, y)
+        for x in range(low, high_x)
+        for y in range(low, high_y)
+        if self.state.pelletAt(x, y) and self._is_pellet_safe((x, y))
         ]
-        else:
-            safe_pellets = [
-                (x, y)
-                for x in range(GRID_WIDTH)
-                for y in range(GRID_HEIGHT)
-                if self.state.pelletAt(x, y) and self._is_pellet_safe((x, y))
-            ]
 
         try:
             x, y = min(

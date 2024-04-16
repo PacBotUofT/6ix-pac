@@ -11,6 +11,7 @@ FRUIT_COL = 13
 
 
 SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
+HIDING_POSITIONS:       List[Tuple[int, int]] = [(1, 1), (1, 26), (20, 1), (20, 26), (23, 13), (23, 24)]
 
 
 class TargetSelector:
@@ -21,6 +22,16 @@ class TargetSelector:
         self.state = state
         # Game state object to store the game information
         self.location = None
+        self.hiding_spots = self.init_hiding_spots()
+
+    def init_hiding_spots(self) -> List[Location]:
+        hiding_spots: List[Location] = []
+        for iterator in HIDING_POSITIONS:
+            loc = Location(self.state)
+            loc.update((iterator[0] << 8) | iterator[1])
+            hiding_spots.append(loc)
+        return hiding_spots
+
 
     def decide_target_location(self) -> Location:
         """
@@ -42,7 +53,8 @@ class TargetSelector:
                 # if frightened ghost exists, find the closest one.
                 if len(frightened_ghosts) > 0:
                     loc_to_return = self.get_closest_frightened_ghost(frightened_ghosts)
-                    if self.state.pacmanLoc.distance_to(loc_to_return) > 15 :
+                    # changed from 15 to 12 - can change back if needed.
+                    if self.state.pacmanLoc.distance_to(loc_to_return) > 12 :
                         return None
                     return loc_to_return
 
@@ -87,11 +99,25 @@ class TargetSelector:
         """
         Get the closest super pellet to the current location of Pacman
         """
+
+        # bait ghosts from this function. if ghosts are within 4 units, then proceed with the power pellet.
+        # otherwise, stall at a point. 
         try:
+
+            x = 0
+            y = 0
+
+            # IGNORE FOR NOW
+            # if any ghost is within 4 units go for nearest super pellet.
+            # if any(self.state.pacmanLoc.distance_to(g.location) < 4 for g in self.state.ghosts):
             x, y = min(
                 super_pellets,
                 key=lambda point: self.state.pacmanLoc.distance_to_overload(point),
             )
+            # IGNORE FOR NOW
+            # else go for the nearest hiding spot.
+            # else:
+            #     x, y = min(self.hiding_spots, key=lambda point: self.state.pacmanLoc.distance_to(point))
 
             closest_super_pellet = Location(self.state)
             closest_super_pellet.update((x << 8) | y)
