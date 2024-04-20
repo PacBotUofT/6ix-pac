@@ -205,7 +205,7 @@ class DecisionModule:
             elec_move = direction_to_elec_move(next_move)
 
             if "-elec" in sys.argv:
-                move_robot(1, elec_move)
+                move_robot(elec_move)
 
             self.state.queueAction(4, next_move)
             self.state.unlock()

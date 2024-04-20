@@ -12,4 +12,4 @@ def direction_to_elec_move(dir: Directions) -> Directions:
         case Directions.RIGHT:
             return "E"
         case Directions.NONE:
-            return "NONE"
+            return "X"
