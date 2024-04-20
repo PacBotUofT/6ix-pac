@@ -14,23 +14,23 @@ def motor_fwd(direction, speed):
     if direction == 'N':
         ESC2_M1_pwm.ChangeDutyCycle(2.5*speed + 7.5)
         ESC2_M2_pwm.ChangeDutyCycle(7.5)
-        ESC1_M1_pwm.ChangeDutyCycle(7.5)
-        ESC1_M2_pwm.ChangeDutyCycle(7.5)
+        ESC1_M1_pwm.ChangeDutyCycle(0)
+        ESC1_M2_pwm.ChangeDutyCycle(0)
     elif direction == 'S':
         ESC2_M1_pwm.ChangeDutyCycle(-2.5*speed + 7.5)
         ESC2_M2_pwm.ChangeDutyCycle(7.5)
-        ESC1_M1_pwm.ChangeDutyCycle(7.5)
-        ESC1_M2_pwm.ChangeDutyCycle(7.5)
+        ESC1_M1_pwm.ChangeDutyCycle(0)
+        ESC1_M2_pwm.ChangeDutyCycle(0)
     elif direction == 'E':
         ESC1_M1_pwm.ChangeDutyCycle(2.5*speed + 7.5)
         ESC1_M2_pwm.ChangeDutyCycle(7.5)
-        ESC2_M1_pwm.ChangeDutyCycle(7.5)
-        ESC2_M2_pwm.ChangeDutyCycle(7.5)
+        ESC2_M1_pwm.ChangeDutyCycle(0)
+        ESC2_M2_pwm.ChangeDutyCycle(0)
     elif direction == 'W':
         ESC1_M1_pwm.ChangeDutyCycle(-2.5*speed + 7.5)
         ESC1_M2_pwm.ChangeDutyCycle(7.5)
-        ESC2_M1_pwm.ChangeDutyCycle(7.5)
-        ESC2_M2_pwm.ChangeDutyCycle(7.5)
+        ESC2_M1_pwm.ChangeDutyCycle(0)
+        ESC2_M2_pwm.ChangeDutyCycle(0)
     elif direction == 'X':
         ESC1_M1_pwm.ChangeDutyCycle(0)
         ESC1_M2_pwm.ChangeDutyCycle(0)
