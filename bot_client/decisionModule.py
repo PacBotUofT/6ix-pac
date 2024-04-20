@@ -28,9 +28,6 @@ ALL_DIRECTIONS = [
 
 SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
 
-FRUITS_PRESENT = [0, 0]
-
-
 class DecisionModule:
     """
     Sample implementation of a decision module for high-level
@@ -46,7 +43,6 @@ class DecisionModule:
         self.state = state
         self.heuristic = Heuristic(state)
         self.target = TargetSelector(state)
-        self.previous_target_location = None
     
     # TODO: Consider chase vs scatter mode.
     def _get_target(self) -> Location:
@@ -82,7 +78,6 @@ class DecisionModule:
 
         If no pellets are found, it tries to run away from all ghosts
         """
-        safe_pellets = []
         low, high_x, high_y = 0, GRID_WIDTH, GRID_HEIGHT
         if self.state.gameMode == GameModes.SCATTER:
             low = 5
@@ -209,7 +204,6 @@ class DecisionModule:
                 await asyncio.sleep(0.2)  # change if pacman isn't moving as expected
                 continue
 
-            print(self.state.pacmanLoc.row, self.state.pacmanLoc.col)
             self.state.lock()
             
             if measure_time_enabled:
