@@ -1,10 +1,10 @@
 import RPi.GPIO as GPIO
 import time
 
-ESC1_M1 = 17
-ESC1_M2 = 27
-ESC2_M1 = 22
-ESC2_M2 = 10
+ESC1_M1 = 19
+ESC1_M2 = 26
+ESC2_M1 = 20
+ESC2_M2 = 21
 
 min_distance = 20
 safe_distance = 50
