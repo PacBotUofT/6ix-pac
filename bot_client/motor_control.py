@@ -1,43 +1,40 @@
 from setup import *
 
-#dictionary to convert directions to TOF numbers
-DIR_to_TOF = {
-    'N': 0,
-    'S': 1,
-    'E': 2,
-    'W': 3
-}
+# dictionary to convert directions to TOF numbers
+DIR_to_TOF = {"N": 0, "S": 1, "E": 2, "W": 3}
 
-#makes motors go forward
-def motor_fwd(direction, speed):
+
+# makes motors go forward
+def motor_fwd(direction, speed=1):
     print(f"Moving {direction} at {speed} speed")
-    if direction == 'N':
-        ESC2_M1_pwm.ChangeDutyCycle(2.5*speed + 7.5)
+    if direction == "N":
+        ESC2_M1_pwm.ChangeDutyCycle(2.5 * speed + 7.5)
         ESC2_M2_pwm.ChangeDutyCycle(7.5)
         ESC1_M1_pwm.ChangeDutyCycle(0)
         ESC1_M2_pwm.ChangeDutyCycle(0)
-    elif direction == 'S':
-        ESC2_M1_pwm.ChangeDutyCycle(-2.5*speed + 7.5)
+    elif direction == "S":
+        ESC2_M1_pwm.ChangeDutyCycle(-2.5 * speed + 7.5)
         ESC2_M2_pwm.ChangeDutyCycle(7.5)
         ESC1_M1_pwm.ChangeDutyCycle(0)
         ESC1_M2_pwm.ChangeDutyCycle(0)
-    elif direction == 'E':
-        ESC1_M1_pwm.ChangeDutyCycle(2.5*speed + 7.5)
+    elif direction == "E":
+        ESC1_M1_pwm.ChangeDutyCycle(2.5 * speed + 7.5)
         ESC1_M2_pwm.ChangeDutyCycle(7.5)
         ESC2_M1_pwm.ChangeDutyCycle(0)
         ESC2_M2_pwm.ChangeDutyCycle(0)
-    elif direction == 'W':
-        ESC1_M1_pwm.ChangeDutyCycle(-2.5*speed + 7.5)
+    elif direction == "W":
+        ESC1_M1_pwm.ChangeDutyCycle(-2.5 * speed + 7.5)
         ESC1_M2_pwm.ChangeDutyCycle(7.5)
         ESC2_M1_pwm.ChangeDutyCycle(0)
         ESC2_M2_pwm.ChangeDutyCycle(0)
-    elif direction == 'X':
+    elif direction == "X":
         ESC1_M1_pwm.ChangeDutyCycle(0)
         ESC1_M2_pwm.ChangeDutyCycle(0)
         ESC2_M1_pwm.ChangeDutyCycle(0)
         ESC2_M2_pwm.ChangeDutyCycle(0)
 
-#makes motors spin
+
+# makes motors spin
 def motor_spin(difference):
     if difference > 0:
         print("Rotating CW")
@@ -52,33 +49,38 @@ def motor_spin(difference):
         ESC2_M1_pwm.ChangeDutyCycle(7.5)
         ESC2_M2_pwm.ChangeDutyCycle(6.25)
 
-#returns distance from a particular TOF sensor
+
+# returns distance from a particular TOF sensor
 def get_distance(direction):
     tcaselect(DIR_to_TOF[direction])
     time.sleep(0.1)
     return tof_sensor.range
 
-#returns how much safe space is left
+
+# returns how much safe space is left
 def get_free_space(direction):
     distance = get_distance(direction)
     return distance - min_distance
 
-#moves robot until distance is not safe
+
+# moves robot until distance is not safe
 def move_robot(direction):
     check_orientation(target_orientation)
-    if(get_free_space(direction) > safe_distance):
+    if get_free_space(direction) > safe_distance:
         motor_fwd(direction, motor_speed)
-    elif (get_free_space(direction) < safe_distance and get_free_space(direction) > 0):
-        motor_fwd(direction, get_free_space(direction)/safe_distance)
-    else:    
-        motor_fwd('X', 0)
+    elif get_free_space(direction) < safe_distance and get_free_space(direction) > 0:
+        motor_fwd(direction, get_free_space(direction) / safe_distance)
+    else:
+        motor_fwd("X", 0)
 
-#set target orientation
+
+# set target orientation
 def set_orientation():
     input("Press Enter to set target orientation")
     target_orientation = imu_sensor.get_bearing_raw()
 
-#rotate robot w imu if needed
+
+# rotate robot w imu if needed
 def check_orientation(target):
     diff = target - imu_sensor.get_bearing_raw()
     while abs(diff) > 0.05 * target:
