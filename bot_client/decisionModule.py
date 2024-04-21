@@ -188,6 +188,8 @@ class DecisionModule:
                 or self.state.gameMode == GameModes.PAUSED.value
             ):
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
+                if "-elec" in sys.argv:
+                    motor_fwd("X")
                 continue
 
             self.state.lock()
