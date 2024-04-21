@@ -121,10 +121,12 @@ def detect_red(image):
 
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
+    largest_contour = max(contours, key=cv2.contourArea) if contours else None
+
     coordinates = []
 
-    for contour in contours:
-        M = cv2.moments(contour)
+    if largest_contour is not None:
+        M = cv2.moments(largest_contour)
         if M["m00"] != 0:
             cX = int(M["m10"] / M["m00"])
             cY = int(M["m01"] / M["m00"])
