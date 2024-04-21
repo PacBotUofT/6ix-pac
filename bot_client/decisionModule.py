@@ -12,7 +12,7 @@ import time
 measure_time_enabled = "-measure-time" in sys.argv
 
 if "-elec" in sys.argv:
-    from motor_control import move_robot
+    from motor_control import motor_fwd
 
 GRID_WIDTH = 31
 GRID_HEIGHT = 31
@@ -209,7 +209,7 @@ class DecisionModule:
             elec_move = direction_to_elec_move(next_move)
 
             if "-elec" in sys.argv:
-                move_robot(elec_move)
+                motor_fwd(elec_move)
 
             # self.state.queueAction(4, next_move)
             self.state.unlock()
