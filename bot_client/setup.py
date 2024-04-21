@@ -15,12 +15,14 @@ min_distance = 20
 safe_distance = 50
 distance_var = 0
 target_orientation = 0
-motor_speed = 0.5 #0-1
+motor_speed = 0.5  # 0-1
+
 
 def tcaselect(i):
     if i > 7:
         return
     bus.write_byte(TCAADDR, 1 << i)
+
 
 bus = smbus.SMBus(10)  # Use bus 1 for Raspberry Pi 3
 i2c = busio.I2C(44, 45)
@@ -28,7 +30,7 @@ i2c = busio.I2C(44, 45)
 TCAADDR = 0x70
 
 tof_sensor = adafruit_vl53l0x.VL53L0X(i2c)
-#Sensors are connected clockwise starting from north left
+# Sensors are connected clockwise starting from north left
 for i in range(4):
     tcaselect(i)
     time.sleep(0.2)  # Allow the sensor to power up
