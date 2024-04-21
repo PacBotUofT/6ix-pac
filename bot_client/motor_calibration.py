@@ -1,68 +1,57 @@
-from motor_parameters import *
-from motor_control import *
+#TODO
+#going to motor testing with raspberry pi
+#ESC1 = 19,26
+#ESC2 = 20,21
 
-# In this file we will be checking motor calibration
-# we will have two
-check_dc = False
-check_encoder = False
+import smbus
+import board
+import busio
+import RPi.GPIO as GPIO
+import py_lis3mdl
+import time
+import adafruit_vl53l0x
 
-# input from user to check what they want to test
-print("What would you like to test?")
-print("1. DC motors")
-print("2. Encoders")
-print("3. Both")
-print("4. Quit")
-user_input = input("Enter your choice: ")
-# use the user input to set the values of check_dc and check_encoder
-if user_input == "1":
-    check_dc = True
-elif user_input == "2":
-    check_encoder = True
-elif user_input == "3":
-    check_dc = True
-    check_encoder = True
+ESC1_M1 = 19
+ESC1_M2 = 26
+ESC2_M1 = 20
+ESC2_M2 = 21
 
-# 1. dc motor is connected properly
-if check_dc:
-    print("0.5s movement in each direction")
-    motorN.forward()
-    sleep(0.5)
-    motorN.stop()
+motor_speed = 0.5 #0-1
 
-    motorS.forward()
-    sleep(0.5)
-    motorS.stop()
+GPIO.setmode(GPIO.BCM)
 
-    motorE.forward()
-    sleep(0.5)
-    motorE.stop()
+GPIO.setup(ESC1_M1, GPIO.OUT)
+GPIO.setup(ESC1_M2, GPIO.OUT)
+GPIO.setup(ESC2_M1, GPIO.OUT)
+GPIO.setup(ESC2_M2, GPIO.OUT)
 
-    motorW.forward()
-    sleep(0.5)
-    motorW.stop()
-    print("dc test is complete")
+ESC1_M1_pwm = GPIO.PWM(ESC1_M1, 50)
+ESC1_M2_pwm = GPIO.PWM(ESC1_M2, 50)
+ESC2_M1_pwm = GPIO.PWM(ESC2_M1, 50)
+ESC2_M2_pwm = GPIO.PWM(ESC2_M2, 50)
 
-# 2. encoders are connected and working properly
-if check_encoder:
-    print("encoder test is starting")
-    reset_encoders()
-    print("Moving north 1 block using E encoder")
-    while abs(encoderE.steps) < steps_per_block:
-        # print(f"encoderE.steps: {encoderE.steps}")
-        control_motor_speed("N", 1.0)
-    print("Moving south 1 block using W encoder")
-    while abs(encoderW.steps) < steps_per_block:
-        # print(f"encoderW.steps: {encoderW.steps}")
-        control_motor_speed("S", 1.0)
-    print("Moving east 1 block using N encoder")
-    while abs(encoderN.steps) < steps_per_block:
-        # print(f"encoderN.steps: {encoderN.steps}")
-        control_motor_speed("E", 1.0)
-    print("Moving west 1 block using S encoder")
-    while abs(encoderS.steps) < steps_per_block:
-        # print(f"encoderS.steps: {encoderS.steps}")
-        control_motor_speed("W", 1.0)
-    print("encoder test is complete")
-    reset_encoders()
+ESC1_M1_pwm.start(0)
+ESC1_M2_pwm.start(0)
+ESC2_M1_pwm.start(0)
+ESC2_M2_pwm.start(0)
 
-stop_motors()
+def motor_fwd(direction, speed):
+    print(f"Moving {direction} at {speed} speed")
+    if direction == 'N':
+        ESC2_M1_pwm.ChangeDutyCycle(2.5*speed + 7.5)
+        ESC2_M2_pwm.ChangeDutyCycle(7.5)
+    elif direction == 'S':
+        ESC2_M1_pwm.ChangeDutyCycle(-2.5*speed + 7.5)
+        ESC2_M2_pwm.ChangeDutyCycle(7.5)
+    elif direction == 'E':
+        ESC1_M1_pwm.ChangeDutyCycle(2.5*speed + 7.5)
+        ESC1_M2_pwm.ChangeDutyCycle(7.5)
+    elif direction == 'W':
+        ESC1_M1_pwm.ChangeDutyCycle(-2.5*speed + 7.5)
+        ESC1_M2_pwm.ChangeDutyCycle(7.5)
+    elif direction == 'X':
+        ESC1_M1_pwm.ChangeDutyCycle(0)
+        ESC1_M2_pwm.ChangeDutyCycle(0)
+        ESC2_M1_pwm.ChangeDutyCycle(0)
+        ESC2_M2_pwm.ChangeDutyCycle(0)
+
