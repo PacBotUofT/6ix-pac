@@ -1,198 +1,86 @@
-from motor_parameters import *
+from setup import *
 
+#dictionary to convert directions to TOF numbers
+DIR_to_TOF = {
+    'N': 0,
+    'S': 1,
+    'E': 2,
+    'W': 3
+}
 
-def reset_encoders():
-    encoderN.steps = 0
-    encoderE.steps = 0
-    encoderW.steps = 0
-    encoderS.steps = 0
+#makes motors go forward
+def motor_fwd(direction, speed):
+    print(f"Moving {direction} at {speed} speed")
+    if direction == 'N':
+        ESC2_M1_pwm.ChangeDutyCycle(2.5*speed + 7.5)
+        ESC2_M2_pwm.ChangeDutyCycle(7.5)
+        ESC1_M1_pwm.ChangeDutyCycle(0)
+        ESC1_M2_pwm.ChangeDutyCycle(0)
+    elif direction == 'S':
+        ESC2_M1_pwm.ChangeDutyCycle(-2.5*speed + 7.5)
+        ESC2_M2_pwm.ChangeDutyCycle(7.5)
+        ESC1_M1_pwm.ChangeDutyCycle(0)
+        ESC1_M2_pwm.ChangeDutyCycle(0)
+    elif direction == 'E':
+        ESC1_M1_pwm.ChangeDutyCycle(2.5*speed + 7.5)
+        ESC1_M2_pwm.ChangeDutyCycle(7.5)
+        ESC2_M1_pwm.ChangeDutyCycle(0)
+        ESC2_M2_pwm.ChangeDutyCycle(0)
+    elif direction == 'W':
+        ESC1_M1_pwm.ChangeDutyCycle(-2.5*speed + 7.5)
+        ESC1_M2_pwm.ChangeDutyCycle(7.5)
+        ESC2_M1_pwm.ChangeDutyCycle(0)
+        ESC2_M2_pwm.ChangeDutyCycle(0)
+    elif direction == 'X':
+        ESC1_M1_pwm.ChangeDutyCycle(0)
+        ESC1_M2_pwm.ChangeDutyCycle(0)
+        ESC2_M1_pwm.ChangeDutyCycle(0)
+        ESC2_M2_pwm.ChangeDutyCycle(0)
 
+#makes motors spin
+def motor_spin(difference):
+    if difference > 0:
+        print("Rotating CW")
+        ESC1_M1_pwm.ChangeDutyCycle(7.5)
+        ESC1_M2_pwm.ChangeDutyCycle(8.75)
+        ESC2_M1_pwm.ChangeDutyCycle(7.5)
+        ESC2_M2_pwm.ChangeDutyCycle(8.75)
+    else:
+        print("Rotating CCW")
+        ESC1_M1_pwm.ChangeDutyCycle(7.5)
+        ESC1_M2_pwm.ChangeDutyCycle(6.25)
+        ESC2_M1_pwm.ChangeDutyCycle(7.5)
+        ESC2_M2_pwm.ChangeDutyCycle(6.25)
 
-def stop_motors():
-    motorN.stop()
-    motorE.stop()
-    motorW.stop()
-    motorS.stop()
+#returns distance from a particular TOF sensor
+def get_distance(direction):
+    tcaselect(DIR_to_TOF[direction])
+    time.sleep(0.1)
+    return tof_sensor.range
 
+#returns how much safe space is left
+def get_free_space(direction):
+    distance = get_distance(direction)
+    return distance - min_distance
 
-def control_motor_speed(direction, speed):
-    if direction == "N":
-        motorE.backward(speed)
-        motorW.forward(speed)
-    if direction == "S":
-        motorE.forward(speed)
-        motorW.backward(speed)
-    if direction == "E":
-        motorN.forward(speed)
-        motorS.backward(speed)
-    if direction == "W":
-        motorN.backward(speed)
-        motorS.forward(speed)
+#moves robot until distance is not safe
+def move_robot(direction):
+    check_orientation(target_orientation)
+    if(get_free_space(direction) > safe_distance):
+        motor_fwd(direction, motor_speed)
+    elif (get_free_space(direction) < safe_distance and get_free_space(direction) > 0):
+        motor_fwd(direction, get_free_space(direction)/safe_distance)
+    else:    
+        motor_fwd('X', 0)
 
+#set target orientation
+def set_orientation():
+    input("Press Enter to set target orientation")
+    target_orientation = imu_sensor.get_bearing_raw()
 
-def move_direction_static(direction, target_steps, encoder1, encoder2):
-    while abs(encoder1.steps) < target_steps:
-        # print the value of ecoder steps
-        # print(f"encoder1.steps: {encoder1.steps}\n")
-        # print("using encoder 1 to move\n")
-        control_motor_speed(direction, 1.0)
-
-    while abs(encoder2.steps) < target_steps:
-        # print(f"encoder2.steps: {encoder2.steps}\n")
-        # print("using encoder 2 to move\n")
-        control_motor_speed(direction, 1.0)
-
-
-def move_robot(num_blocks, direction, acceleration=4):
-    reset_encoders()
-    target_steps = int(steps_per_block * num_blocks)
-
-    # print(f"Moving {num_blocks} block(s) {direction} without gradual acceleration {acceleration}")
-    # print(f"Target steps: {target_steps}")
-
-    if direction == "N":
-        move_direction_static(direction, target_steps, encoderE, encoderW)
-    elif direction == "S":
-        move_direction_static(direction, target_steps, encoderW, encoderE)
-    elif direction == "E":
-        move_direction_static(direction, target_steps, encoderN, encoderS)
-    elif direction == "W":
-        move_direction_static(direction, target_steps, encoderS, encoderN)
-
-    # print("Done moving")
-    reset_encoders()
-    stop_motors()
-
-
-# Use when encoders are broken
-def only_dc(num_blocks, direction, acceleration):
-    if direction == "N":
-        motorN.forward()
-        sleep(1)
-        motorN.stop()
-    if direction == "S":
-        motorS.forward()
-        sleep(1)
-        motorS.stop()
-    if direction == "E":
-        motorE.forward()
-        sleep(1)
-        motorE.stop()
-    if direction == "W":
-        motorW.forward()
-        sleep(1)
-        motorW.stop()
-
-    stop_motors()
-
-
-# TODO: maybe look at this but for now it is not needed
-def gradual_speed_change(
-    target_steps, direction, encoder, gradual_change=True, rate_of_increase=4
-):
-    speed = 0.0
-
-    try:
-        if gradual_change:
-            print("gradual change\n")
-            # Gradually increase the speed
-            while abs(encoder.steps) < (target_steps / (2 * rate_of_increase)):
-                print("loop1\n")
-                speed = min(speed + (rate_of_increase / 100.0), 1.0)
-                control_motor_speed(direction, speed)
-                print("Encoder.steps = ", abs(encoder.steps))
-                sleep(0.1)
-
-            # Hold the maximum speed for the remaining time
-            while abs(encoder.steps) < (
-                target_steps * (1 - (1 / (2 * rate_of_increase)))
-            ):
-                print("loop2\n")
-                control_motor_speed(direction, 1.0)
-                print(abs(encoder.steps))
-                sleep(0.1)
-
-            # Gradually decrease the speed
-            while abs(encoder.steps) < target_steps:
-                print("loop3\n")
-                speed = max(speed - (rate_of_increase / 100.0), 0.25)
-                control_motor_speed(direction, speed)
-                print(abs(encoder.steps))
-                sleep(0.1)
-        else:
-            # Hold a constant speed for the entire duration
-            print("else statement\n")
-            while abs(encoder.steps) < target_steps:
-                print("loop4\n")
-                control_motor_speed(direction, 1.0)
-
-    except KeyboardInterrupt:
-        pass
-
-
-def move_direction_static(direction, target_steps, encoder1, encoder2):
-    while abs(encoder1.steps) < target_steps:
-        # print the value of ecoder steps
-        # print(f"encoder1.steps: {encoder1.steps}\n")
-        # print("using encoder 1 to move\n")
-        control_motor_speed(direction, 1.0)
-
-    while abs(encoder2.steps) < target_steps:
-        # print(f"encoder2.steps: {encoder2.steps}\n")
-        # print("using encoder 2 to move\n")
-        control_motor_speed(direction, 1.0)
-
-
-def move_robot(num_blocks, direction, acceleration=4):
-    encoderN.steps = 0
-    encoderE.steps = 0
-    encoderW.steps = 0
-    encoderS.steps = 0
-
-    target_steps = int(steps_per_block * num_blocks)
-
-    # print(f"Moving {num_blocks} block(s) {direction} without gradual acceleration {acceleration}")
-    # print(f"Target steps: {target_steps}")
-
-    if direction == "N":
-        move_direction_static(direction, target_steps, encoderE, encoderW)
-    elif direction == "S":
-        move_direction_static(direction, target_steps, encoderW, encoderE)
-    elif direction == "E":
-        move_direction_static(direction, target_steps, encoderN, encoderS)
-    elif direction == "W":
-        move_direction_static(direction, target_steps, encoderS, encoderN)
-
-    # print("Done moving")
-    encoderN.steps = 0
-    encoderE.steps = 0
-    encoderW.steps = 0
-    encoderS.steps = 0
-    motorN.stop()
-    motorE.stop()
-    motorS.stop()
-    motorW.stop()
-
-
-def only_dc(num_blocks, direction, acceleration):
-    if direction == "N":
-        motorN.forward()
-        sleep(1)
-        motorN.stop()
-    if direction == "S":
-        motorS.forward()
-        sleep(1)
-        motorS.stop()
-    if direction == "E":
-        motorE.forward()
-        sleep(1)
-        motorE.stop()
-    if direction == "W":
-        motorW.forward()
-        sleep(1)
-        motorW.stop()
-
-    motorN.stop()
-    motorE.stop()
-    motorS.stop()
-    motorW.stop()
+#rotate robot w imu if needed
+def check_orientation(target):
+    diff = target - imu_sensor.get_bearing_raw()
+    while abs(diff) > 0.05 * target:
+        motor_spin(diff)
+    return True
