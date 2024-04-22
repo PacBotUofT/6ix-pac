@@ -7,15 +7,14 @@ def next_move_in_direction(
     row, col = current_location.row, current_location.col
     new_location = Location(None)
 
-    match direction:
-        case Directions.UP:
-            col += 1
-        case Directions.DOWN:
-            col -= 1
-        case Directions.LEFT:
-            row -= 1
-        case Directions.RIGHT:
-            row += 1
+    if direction == Directions.UP:
+        col += 1
+    elif direction == Directions.DOWN:
+        col -= 1
+    elif direction == Directions.LEFT:
+        row -= 1
+    elif direction == Directions.RIGHT:
+        row += 1
 
     new_location.update((row << 8) | col)
 
