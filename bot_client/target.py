@@ -48,7 +48,7 @@ class TargetSelector:
         """
         try:
             # if fruit is not available, for first stage sweep pellets
-            if self.state.numPellets() > 210:
+            if self.state.numPellets() > 210 or self.state.numPellets() < 20:
                 return None
             # if fruit is available: go for it - add is_fruit_av? -> if distance to it is less than fright steps.
             elif self.isFruitAvailable() is True and self.state.pacmanLoc.distance_to(self.state.fruitLoc) <= self.state.fruitSteps:
@@ -92,7 +92,7 @@ class TargetSelector:
         """
         count = 0
         for iterable in self.super_pellets:
-            if self.state.pelletAt(iterable.x, iterable.y):
+            if self.state.pelletAt(iterable.row, iterable.col):
                 count += 1
         return count
     
@@ -102,56 +102,40 @@ class TargetSelector:
         """
 
         return self.state.fruitAt(FRUIT_ROW, FRUIT_COL)
+    
+    def get_available_super_pellets(self) -> List[Location]:
+        """
+        Get the available super pellets in the game
+        """
+        return [point for point in self.super_pellets if self.state.pelletAt(point.row, point.col)]
 
     def get_closest_super_pellet(self) -> Location:
         """
         Get the closest super pellet to the current location of Pacman
         """
-
-        # bait ghosts from this function. if ghosts are within 4 units, then proceed with the power pellet.
-        # otherwise, stall at a point. 
         try:
-
             x = 0
             y = 0
 
             # IGNORE FOR NOW
             # if any ghost is within 4 units go for nearest super pellet.
             # if any(self.state.pacmanLoc.distance_to(g.location) < 4 for g in self.state.ghosts):
-            x, y = min(
-                filter(lambda point: self.state.pelletAt(point.row, point.col), self.super_pellets),
-                key=lambda point: self.state.pacmanLoc.distance_to_overload(point),
+
+            available_super_pellets = self.get_available_super_pellets()
+
+            closest_super_pellet = min(
+                available_super_pellets,
+                key=lambda point: self.state.pacmanLoc.distance_to(point),
             )
             # IGNORE FOR NOW
             # else go for the nearest hiding spot.
             # else:
             #     x, y = min(self.hiding_spots, key=lambda point: self.state.pacmanLoc.distance_to(point))
-
-            closest_super_pellet = Location(self.state)
-            closest_super_pellet.update((x << 8) | y)
             return closest_super_pellet
 
         except Exception as e:
             print(f"Error in _find_closest_super_pellet: {e}")
-            return self._get_away_from_ghosts_when_cant_find_pellets()
-
-    def get_furthest_super_pellet(self) -> Location:
-        """
-        Get the closest super pellet to the current location of Pacman
-        """
-        try:
-            x, y = max(
-                filter(lambda point: self.state.pelletAt(point.row, point.col), self.super_pellets),
-                key=lambda point: self.state.pacmanLoc.distance_to_overload(point),
-            )
-
-            furthest_super_pellet = Location(self.state)
-            furthest_super_pellet.update((x << 8) | y)
-            return furthest_super_pellet
-
-        except Exception as e:
-            print(f"Error in _find_furthest_super_pellet: {e}")
-            return self._get_away_from_ghosts_when_cant_find_pellets()
+            return None
 
     def get_closest_frightened_ghost(self, frightened_ghosts: List[Ghost]) -> Location:
         """
@@ -160,3 +144,21 @@ class TargetSelector:
         return min(
             frightened_ghosts, key=lambda ghost: self.state.pacmanLoc.distance_to(ghost)
         )
+
+# need this function for reference.
+    # def get_furthest_super_pellet(self) -> Location:
+    #     """
+    #     Get the closest super pellet to the current location of Pacman
+    #     """
+    #     try:
+
+    #         available_super_pellets = self.get_available_super_pellets()
+    #         furthest_super_pellet = max(
+    #             available_super_pellets,
+    #             key=lambda point: self.state.pacmanLoc.distance_to(point),
+    #         )
+    #         return furthest_super_pellet
+
+    #     except Exception as e:
+    #         print(f"Error in _find_furthest_super_pellet: {e}")
+    #         return None

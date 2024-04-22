@@ -15,7 +15,7 @@ measure_time_enabled = "-measure-time" in sys.argv
 if "-elec" in sys.argv:
     from motor_control import move_robot
 
-GRID_WIDTH = 31
+GRID_WIDTH = 27
 GRID_HEIGHT = 31
 DISTANCE_THRESHOLD = 5
 
@@ -71,6 +71,13 @@ class DecisionModule:
             pellet.distance_to(g.location) > DISTANCE_THRESHOLD for g in normal_ghosts
         )
 
+    def are_pellets_in_core(self) -> bool:
+        return any(
+            self.state.pelletAt(x, y)
+            for x in range(5, 23)
+            for y in range(5, 23)
+        )
+    
     def _find_closest_safe_pellet(self) -> Location:
         """
         Find the closest pellet to the current location of Pacman
@@ -79,7 +86,7 @@ class DecisionModule:
         If no pellets are found, it tries to run away from all ghosts
         """
         low, high_x, high_y = 0, GRID_WIDTH, GRID_HEIGHT
-        if self.state.gameMode == GameModes.SCATTER:
+        if self.state.gameMode == GameModes.SCATTER and self.are_pellets_in_core() is True:
             low = 5
             high_x = 23
             high_y = 23
@@ -97,7 +104,6 @@ class DecisionModule:
                 key=lambda point: self.state.pacmanLoc.distance_to_overload(point)
                 - self.heuristic._cluster_heuristic(point),
             )
-
             closest_safe_pellet = Location(self.state)
             closest_safe_pellet.update((x << 8) | y)
             return closest_safe_pellet
@@ -108,31 +114,35 @@ class DecisionModule:
         
     def _get_away_from_ghosts_when_cant_find_pellets(self):
         print("No pellets found, running away from ghosts")
-        ghost_plans = [
-            next_move_in_direction(g.location, g.guessPlan()) for g in self.state.ghosts
-        ]
+        try:
+            ghost_plans = [
+                next_move_in_direction(g.location, g.guessPlan()) for g in self.state.ghosts
+            ]
 
-        all_possible_moves = map(
-            lambda d: next_move_in_direction(self.state.pacmanLoc, d), ALL_DIRECTIONS
-        )
-        # Remove any moves that hit a wall or a ghost is planning to move to
-        valid_moves = filter(
-            lambda loc: not self.state.wallAt(loc.row, loc.col)
-            and loc not in ghost_plans,
-            all_possible_moves,
-        )
+            all_possible_moves = map(
+                lambda d: next_move_in_direction(self.state.pacmanLoc, d), ALL_DIRECTIONS
+            )
+            # Remove any moves that hit a wall or a ghost is planning to move to
+            valid_moves = filter(
+                lambda loc: not self.state.wallAt(loc.row, loc.col)
+                and loc not in ghost_plans,
+                all_possible_moves,
+            )
 
-        # If there are no possible moves, stay in the current location
-        if not valid_moves:
+            # If there are no possible moves, stay in the current location
+            if not valid_moves:
+                return self.state.pacmanLoc
+
+            normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
+            best_move = max(
+                valid_moves,
+                key=lambda move: min(move.distance_to(g.location) for g in normal_ghosts),
+            )
+
+            return best_move
+        except Exception as e:
+            print(f"Error in _get_away_from_ghosts_when_cant_find_pellets: {e}")
             return self.state.pacmanLoc
-
-        normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
-        best_move = max(
-            valid_moves,
-            key=lambda move: min(move.distance_to(g.location) for g in normal_ghosts),
-        )
-
-        return best_move
 
     def _get_next_move(self) -> Directions:
         target_location = self._get_target()
