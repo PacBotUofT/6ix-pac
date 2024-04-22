@@ -3,6 +3,7 @@ import json
 
 # Asyncio (for concurrency)
 import asyncio
+import multiprocessing
 
 # Websockets (for communication with the server)
 from websockets.sync.client import connect, ClientConnection  # type: ignore
@@ -14,6 +15,9 @@ from gameState import GameState
 
 # Decision module
 from decisionModule import DecisionModule
+
+# Elec code for controlling Robot
+from elec import RobotControl
 
 # Server messages
 from serverMessage import *
@@ -30,6 +34,7 @@ import sys
 
 if "-elec" in sys.argv:
     from motor_control import set_orientation
+
 
 # Get the connect URL from the config.json file
 def getConnectURL() -> str:
@@ -67,6 +72,11 @@ class PacbotClient:
         # Decision module (policy) to make high-level decisions
         self.decisionModule: DecisionModule = DecisionModule(self.state)
 
+        # Elec code for controlling Robot
+        self.elec = RobotControl()
+        self.elec_process = multiprocessing.Process(target=self.elec.sensor_check)
+        self.elec_process.start()
+
     async def run(self) -> None:
         """
         Connect to the server, then run
@@ -78,7 +88,7 @@ class PacbotClient:
         try:  # Try receiving messages indefinitely
             if "-elec" in sys.argv:
                 set_orientation()
-            
+
             if self._socketOpen:
                 await asyncio.gather(
                     self.receiveLoop(), self.decisionModule.decisionLoop()
