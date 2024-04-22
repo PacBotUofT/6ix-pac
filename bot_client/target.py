@@ -137,7 +137,7 @@ class TargetSelector:
             print(f"Error in _find_closest_super_pellet: {e}")
             return None
 
-    def get_closest_frightened_ghost(self, frightened_ghosts: List[Ghost]) -> Location:
+    def get_closest_frightened_ghost(self, frightened_ghosts: List[Location]) -> Location:
         """
         Get the closest frightened ghost to the current location of Pacman
         """
