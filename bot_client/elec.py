@@ -173,20 +173,27 @@ class RobotControl:
             return "X"
 
     def sensor_check(self):
-        # first we have to set the orientation of the IMU
-        self.set_orientation()
+        try:
+            # first we have to set the orientation of the IMU
+            self.set_orientation()
+        except Exception as e:
+            print(f"Error in setting orientation: {e}")
 
         # Now we will enter a forever loop to continously check for imu+tof
         while True:
-            # first we check if motors are moving or not
-            if self.check_motors_moving():
-                print("Motors are moving")
-                # Now we have to find in which direction the motors are moving
-                motor_direction = self.check_motors_direction()
-                print(f"Motors are moving in {motor_direction} direction")
-                # Now we make sure we stop the motors if its too close
-                if self.get_free_space(motor_direction) < 20:
-                    self.motor_fwd("X")
-            else:
-                print("Motors are not moving")
+            try:
+                # first we check if motors are moving or not
+                if self.check_motors_moving():
+                    print("Motors are moving")
+                    # Now we have to find in which direction the motors are moving
+                    motor_direction = self.check_motors_direction()
+                    print(f"Motors are moving in {motor_direction} direction")
+                    # Now we make sure we stop the motors if its too close
+                    if self.get_free_space(motor_direction) < 20:
+                        self.motor_fwd("X")
+                else:
+                    print("Motors are not moving")
+                    time.sleep(1)
+            except Exception as e:
+                print(f"Error in sensor_check: {e}")
                 time.sleep(1)
