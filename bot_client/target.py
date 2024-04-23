@@ -77,7 +77,7 @@ class TargetSelector:
                     if num_super_pellets > 0:
                         self.normal_ghosts = self.get_normal_ghosts()
                         closest_ghost = self.get_closest_ghost(self.normal_ghosts)
-                        if self.state.gameMode == GameModes.CHASE and closest_ghost.location.distance_to(self.state.pacmanLoc) < 10:
+                        if self.state.gameMode == GameModes.CHASE and closest_ghost.location.distance_to(self.state.pacmanLoc) < 8:
                             return self.get_closest_super_pellet()
                         elif self.state.gameMode == GameModes.SCATTER:
                             return None
