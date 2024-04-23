@@ -24,6 +24,8 @@ class TargetSelector:
         self.location = None
         self.super_pellets = self.init_super_pellets()
         self.hiding_spots = self.init_hiding_spots()
+        self.frightened_ghosts = None
+        self.normal_ghosts = None
 
     def init_hiding_spots(self) -> List[Location]:
         hiding_spots: List[Location] = []
@@ -56,16 +58,14 @@ class TargetSelector:
             # any other scenario, deal normally as you would.
             else:
                 # check if there is a frightened ghost.
-                frightened_ghosts = [
-                    g.location for g in self.state.ghosts if g.isFrightened()
-                ]
+                self.frightened_ghosts = self.get_frightened_ghosts()
                 # if frightened ghost exists, find the closest one.
-                if len(frightened_ghosts) > 0:
-                    loc_to_return = self.get_closest_frightened_ghost(frightened_ghosts)
+                if len(self.frightened_ghosts) > 0:
+                    closest_ghost = self.get_closest_ghost(self.frightened_ghosts)
                     # changed from 15 to 12 - can change back if needed.
-                    if self.state.pacmanLoc.distance_to(loc_to_return) > 12 :
+                    if self.state.pacmanLoc.distance_to(closest_ghost.location) > closest_ghost.frightSteps * 0.9:
                         return None
-                    return loc_to_return
+                    return closest_ghost.location
 
                 # else, check the mode of the game and see what is next.
                 # if there are super pellets, go for either the closest or the furthest depending on the mode.
@@ -75,7 +75,9 @@ class TargetSelector:
                     num_super_pellets = self.get_super_pellet_num()
                     # if super pellets exist, check for chase and scatter mode and approach super pellet accordingly.
                     if num_super_pellets > 0:
-                        if self.state.gameMode == GameModes.CHASE:
+                        self.normal_ghosts = self.get_normal_ghosts()
+                        closest_ghost = self.get_closest_ghost(self.normal_ghosts)
+                        if self.state.gameMode == GameModes.CHASE and closest_ghost.location.distance_to(self.state.pacmanLoc) < 10:
                             return self.get_closest_super_pellet()
                         elif self.state.gameMode == GameModes.SCATTER:
                             return None
@@ -95,6 +97,18 @@ class TargetSelector:
             if self.state.pelletAt(iterable.row, iterable.col):
                 count += 1
         return count
+    
+    def get_frightened_ghosts(self) -> List[Ghost]:
+        """
+        Get the frightened ghosts in the game
+        """
+        return [g for g in self.state.ghosts if g.isFrightened()]
+    
+    def get_normal_ghosts(self) -> List[Ghost]:
+        """
+        Get the normal ghosts in the game
+        """
+        return [g for g in self.state.ghosts if not g.isFrightened()]
     
     def isFruitAvailable(self) -> bool:
         """
@@ -137,13 +151,14 @@ class TargetSelector:
             print(f"Error in _find_closest_super_pellet: {e}")
             return None
 
-    def get_closest_frightened_ghost(self, frightened_ghosts: List[Location]) -> Location:
+    def get_closest_ghost(self, ghosts: List[Ghost]) -> Ghost:
         """
         Get the closest frightened ghost to the current location of Pacman
         """
         return min(
-            frightened_ghosts, key=lambda ghost: self.state.pacmanLoc.distance_to(ghost)
+            ghosts, key=lambda ghost: self.state.pacmanLoc.distance_to(ghost.location)
         )
+        
 
 # need this function for reference.
     # def get_furthest_super_pellet(self) -> Location:

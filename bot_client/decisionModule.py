@@ -95,7 +95,7 @@ class DecisionModule:
         (x, y)
         for x in range(low, high_x)
         for y in range(low, high_y)
-        if self.state.pelletAt(x, y) and self._is_pellet_safe((x, y))
+        if self.state.pelletAt(x, y) and self._is_pellet_safe((x, y)) and (x, y) not in SUPER_PELLET_POSITIONS
         ]
 
         try:
