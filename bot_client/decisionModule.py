@@ -9,8 +9,8 @@ import sys
 import time
 
 measure_time_enabled = "-measure-time" in sys.argv
-
 shouldRunElec = "-elec" in sys.argv
+showPrintStatements = "-debug" in sys.argv
 
 if shouldRunElec:
     from motor_control import motor_fwd
@@ -199,10 +199,12 @@ class DecisionModule:
                 start_time = time.time()  # Start timer
 
             next_move = self._get_next_move()
-            print(
-                f"Current location: {self.state.pacmanLoc.row}, {self.state.pacmanLoc.col}"
-            )
-            print(f"Next move: {next_move}")
+
+            if showPrintStatements:
+                print(
+                    f"Current location: {self.state.pacmanLoc.row}, {self.state.pacmanLoc.col}"
+                )
+                print(f"Next move: {next_move}")
 
             if measure_time_enabled:
                 end_time = time.time()  # End timer
@@ -215,5 +217,6 @@ class DecisionModule:
                 motor_fwd(elec_move)
             else:
                 self.state.queueAction(4, next_move)
+
             self.state.unlock()
             await asyncio.sleep(0.01)
