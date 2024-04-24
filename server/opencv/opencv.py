@@ -104,8 +104,15 @@ def flatten_maze(image):
     return warped_image
 
 
+# Keep a running average of the last 5 coordinates
+coordinates_buffer = []
+
+
 def detect_red(image):
-    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+    # Apply Gaussian blur
+    blurred = cv2.GaussianBlur(image, (5, 5), 0)
+
+    hsv = cv2.cvtColor(blurred, cv2.COLOR_BGR2HSV)
 
     lower_red = np.array([0, 100, 100])
     upper_red = np.array([10, 255, 255])
@@ -118,6 +125,10 @@ def detect_red(image):
     mask2 = cv2.inRange(hsv, lower_red, upper_red)
 
     mask = mask1 + mask2
+
+    # Apply dilation and erosion
+    mask = cv2.dilate(mask, None, iterations=2)
+    mask = cv2.erode(mask, None, iterations=1)
 
     res = cv2.bitwise_and(image, image, mask=mask)
 
@@ -137,11 +148,25 @@ def detect_red(image):
     if coordinates:
         x, y = coordinates[0]
         x, y = transform_coordinates(x, y)
+
+        # Update the coordinates buffer
+        coordinates_buffer.append((x, y))
+        if len(coordinates_buffer) > 5:
+            coordinates_buffer.pop(0)
+
+        # Calculate the average coordinates
+        avg_x = int(
+            sum(coord[0] for coord in coordinates_buffer) / len(coordinates_buffer)
+        )
+        avg_y = int(
+            sum(coord[1] for coord in coordinates_buffer) / len(coordinates_buffer)
+        )
+
         global sent_coordinates
-        if sent_coordinates is not None and sent_coordinates == (x, y):
+        if sent_coordinates is not None and sent_coordinates == (avg_x, avg_y):
             return res, coordinates
-        sent_coordinates = (x, y)
-        send_coordinates(x, y)
+        sent_coordinates = (avg_x, avg_y)
+        send_coordinates(avg_x, avg_y)
 
     return res, coordinates
 
