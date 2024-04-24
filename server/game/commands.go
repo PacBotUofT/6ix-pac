@@ -1,7 +1,6 @@
 package game
 
 import (
-	"encoding/json"
 	"log"
 )
 
@@ -17,40 +16,6 @@ func (gs *gameState) interpretCommand(msg []byte) {
 		} else {
 			log.Printf("\033[2m\033[35mCOMM: %c\033[0m", msg[0])
 		}
-	}
-
-	var data struct {
-		X int `json:"x"`
-		Y int `json:"y"`
-	}
-
-	// Unmarshal the message into the data struct
-	err := json.Unmarshal([]byte(msg), &data)
-
-	if err == nil {
-		x := data.X
-		y := data.Y
-
-		// this block allows pacman to jump
-		pLoc := gs.pacmanLoc
-
-		type locationState struct {
-			row int8  // Row
-			col int8  // Col
-			dir uint8 // Index of the direction, within the direction arrays
-		}
-
-		// Update the coordinates of the pacman location
-		updateStruct := locationState{
-			row: int8(y),
-			col: int8(x),
-			dir: pLoc.dir,
-		}
-
-		pLoc.updateCoords(updateStruct.row, updateStruct.col)
-		gs.collectPellet(updateStruct.row, updateStruct.col)
-
-		return
 	}
 
 	// Decide the command type based on the first byte
@@ -89,5 +54,4 @@ func (gs *gameState) interpretCommand(msg []byte) {
 		}
 		gs.movePacmanAbsolute(int8(msg[1]), int8(msg[2]))
 	}
-
 }
