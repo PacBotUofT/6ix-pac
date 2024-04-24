@@ -6,6 +6,8 @@ import websocket
 SERVER_URL = "ws://localhost:3002/ws_endpoint"
 ws = None  # Global variable to hold the WebSocket connection
 
+sent_coordinates = None
+
 # top-left, top-right, bottom-right, bottom-left
 points = [
     (1405, 989),
@@ -135,7 +137,11 @@ def detect_red(image):
     if coordinates:
         x, y = coordinates[0]
         x, y = transform_coordinates(x, y)
+        global sent_coordinates
+        if sent_coordinates is not None and sent_coordinates == (x, y):
+            return res, coordinates
         print("Sending coordinates:", x, y)
+        sent_coordinates = (x, y)
         send_coordinates(x, y)
 
     return res, coordinates
