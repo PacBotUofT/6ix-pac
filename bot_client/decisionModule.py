@@ -4,14 +4,15 @@ from typing import List, Tuple
 from algo import Node
 from heuristic import Heuristic
 from util import location_to_direction, direction_to_elec_move, next_move_in_direction
-
 from gameState import GameState, Directions, Location, GameModes
 import sys
 import time
 
 measure_time_enabled = "-measure-time" in sys.argv
 
-if "-elec" in sys.argv:
+shouldRunElec = "-elec" in sys.argv
+
+if shouldRunElec:
     from motor_control import motor_fwd
 
 GRID_WIDTH = 31
@@ -188,7 +189,7 @@ class DecisionModule:
                 or self.state.gameMode == GameModes.PAUSED.value
             ):
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
-                if "-elec" in sys.argv:
+                if shouldRunElec:
                     motor_fwd("X")
                 continue
 
@@ -210,9 +211,9 @@ class DecisionModule:
 
             elec_move = direction_to_elec_move(next_move)
 
-            if "-elec" in sys.argv:
+            if shouldRunElec:
                 motor_fwd(elec_move)
-
-            # self.state.queueAction(4, next_move)
+            else:
+                self.state.queueAction(4, next_move)
             self.state.unlock()
             await asyncio.sleep(0.01)
