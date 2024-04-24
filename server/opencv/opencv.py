@@ -158,8 +158,9 @@ def detect_red(image):
         avg_x = int(
             sum(coord[0] for coord in coordinates_buffer) / len(coordinates_buffer)
         )
-        avg_y = int(
-            sum(coord[1] for coord in coordinates_buffer) / len(coordinates_buffer)
+        avg_y = (
+            int(sum(coord[1] for coord in coordinates_buffer) / len(coordinates_buffer))
+            - 1
         )
 
         global sent_coordinates
