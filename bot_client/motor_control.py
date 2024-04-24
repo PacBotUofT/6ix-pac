@@ -9,26 +9,26 @@ DIR_to_TOF = {
 }
 
 #makes motors go forward
-def motor_fwd(direction, speed):
+def motor_fwd(direction, speed=0.3):
     print(f"Moving {direction} at {speed} speed")
     if direction == 'N':
         ESC2_M1_pwm.ChangeDutyCycle(2.5*speed + 7.5)
-        ESC2_M2_pwm.ChangeDutyCycle(7.5)
+        ESC2_M2_pwm.ChangeDutyCycle(7)
         ESC1_M1_pwm.ChangeDutyCycle(0)
         ESC1_M2_pwm.ChangeDutyCycle(0)
     elif direction == 'S':
         ESC2_M1_pwm.ChangeDutyCycle(-2.5*speed + 7.5)
-        ESC2_M2_pwm.ChangeDutyCycle(7.5)
+        ESC2_M2_pwm.ChangeDutyCycle(7)
         ESC1_M1_pwm.ChangeDutyCycle(0)
         ESC1_M2_pwm.ChangeDutyCycle(0)
     elif direction == 'E':
         ESC1_M1_pwm.ChangeDutyCycle(2.5*speed + 7.5)
-        ESC1_M2_pwm.ChangeDutyCycle(7.5)
+        ESC1_M2_pwm.ChangeDutyCycle(7)
         ESC2_M1_pwm.ChangeDutyCycle(0)
         ESC2_M2_pwm.ChangeDutyCycle(0)
     elif direction == 'W':
         ESC1_M1_pwm.ChangeDutyCycle(-2.5*speed + 7.5)
-        ESC1_M2_pwm.ChangeDutyCycle(7.5)
+        ESC1_M2_pwm.ChangeDutyCycle(7)
         ESC2_M1_pwm.ChangeDutyCycle(0)
         ESC2_M2_pwm.ChangeDutyCycle(0)
     elif direction == 'X':
@@ -55,8 +55,7 @@ def motor_spin(difference):
 #returns distance from a particular TOF sensor
 def get_distance(direction):
     tcaselect(DIR_to_TOF[direction])
-    time.sleep(0.1)
-    return tof_sensor.range
+    return TOF.range
 
 #returns how much safe space is left
 def get_free_space(direction):
@@ -76,11 +75,12 @@ def move_robot(direction):
 #set target orientation
 def set_orientation():
     input("Press Enter to set target orientation")
-    target_orientation = imu_sensor.get_bearing_raw()
+    target_orientation = IMU.get_bearing_raw()
 
 #rotate robot w imu if needed
 def check_orientation(target):
-    diff = target - imu_sensor.get_bearing_raw()
+    diff = target - IMU.get_bearing_raw()
     while abs(diff) > 0.05 * target:
         motor_spin(diff)
+        diff = target - IMU.get_bearing_raw()
     return True

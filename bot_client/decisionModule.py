@@ -13,7 +13,7 @@ shouldRunElec = "-elec" in sys.argv
 showPrintStatements = "-debug" in sys.argv
 
 if shouldRunElec:
-    from motor_control import motor_fwd
+    from motor_control import move_robot, motor_fwd
 
 GRID_WIDTH = 31
 GRID_HEIGHT = 31
@@ -214,7 +214,7 @@ class DecisionModule:
             elec_move = direction_to_elec_move(next_move)
 
             if shouldRunElec:
-                motor_fwd(elec_move)
+                move_robot(elec_move)
             else:
                 self.state.queueAction(4, next_move)
 
