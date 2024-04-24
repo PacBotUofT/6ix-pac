@@ -7,6 +7,34 @@ import (
 
 /***************************** Interpret Commands *****************************/
 
+// helper function to give best coordinate if there's a wall
+func (gs *gameState) findBestCoordinates(row int8, col int8) (int8, int8) {
+	radius := int8(1)
+
+	for {
+		// Check surrounding cells within the radius
+		for dr := -radius; dr <= radius; dr++ {
+			for dc := -radius; dc <= radius; dc++ {
+				// Skip the center cell
+				if dr == 0 && dc == 0 {
+					continue
+				}
+
+				// Calculate the coordinates of the current cell
+				newRow, newCol := row+dr, col+dc
+
+				// Check if the cell is within bounds and not a wall
+				if newRow >= 0 && newCol >= 0 && !gs.wallAt(newRow, newCol) {
+					return newRow, newCol
+				}
+			}
+		}
+
+		// Increase the search radius
+		radius++
+	}
+}
+
 // Convert byte messages from clients into commands to the game state
 func (gs *gameState) interpretCommand(msg []byte) {
 
@@ -47,6 +75,11 @@ func (gs *gameState) interpretCommand(msg []byte) {
 			dir: pLoc.dir,
 		}
 
+		checkWall := gs.wallAt(updateStruct.row, updateStruct.col)
+
+		if checkWall {
+			updateStruct.row, updateStruct.col = gs.findBestCoordinates(updateStruct.row, updateStruct.col)
+		}
 		pLoc.updateCoords(updateStruct.row, updateStruct.col)
 		gs.collectPellet(updateStruct.row, updateStruct.col)
 

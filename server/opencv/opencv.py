@@ -140,7 +140,6 @@ def detect_red(image):
         global sent_coordinates
         if sent_coordinates is not None and sent_coordinates == (x, y):
             return res, coordinates
-        print("Sending coordinates:", x, y)
         sent_coordinates = (x, y)
         send_coordinates(x, y)
 
@@ -173,8 +172,6 @@ def main():
 
         for coord in red_coordinates:
             cv2.circle(flattened_maze, coord, 5, (0, 0, 255), -1)
-
-        # print("red_coordinates = ", red_coordinates)
 
         cv2.imshow("Webcam", flattened_maze)
 
