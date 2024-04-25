@@ -11,7 +11,9 @@ ESC1_M2 = 26
 ESC2_M1 = 20
 ESC2_M2 = 21
 
-min_distance = 20
+prev_direction = "X"
+
+min_distance = 50
 safe_distance = 50
 distance_var = 0
 target_orientation = 0
@@ -28,7 +30,7 @@ i2c = busio.I2C(board.SCL, board.SDA)
 # Function to select multiplexer channel
 def tcaselect(channel):
     bus.write_byte(TCAADDR, 1 << channel)
-    time.sleep(0.2)
+    time.sleep(0.1)
 
 # Initialize IMU sensor
 tcaselect(4)
