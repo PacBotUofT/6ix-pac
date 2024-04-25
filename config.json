@@ -1,5 +1,5 @@
 {
-  "ServerIP": "10.0.0.202",
+  "ServerIP": "172.20.10.2",
   "WebSocketPort": 3002,
   "OneClientPerIP": false,
 
