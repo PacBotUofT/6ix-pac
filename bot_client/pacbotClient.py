@@ -4,6 +4,7 @@ import json
 # Asyncio (for concurrency)
 import asyncio
 import multiprocessing
+import time
 
 # Websockets (for communication with the server)
 from websockets.sync.client import connect, ClientConnection  # type: ignore
