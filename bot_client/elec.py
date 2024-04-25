@@ -29,8 +29,6 @@ ESC1_M2_pwm.start(0)
 ESC2_M1_pwm.start(0)
 ESC2_M2_pwm.start(0)
 
-speed = 0.1  # 0-1
-
 min_distance = 50
 
 class RobotControl:
@@ -43,6 +41,8 @@ class RobotControl:
         self.imu = py_lis3mdl.LIS3MDL()
         self.imu.mode_continuous()
         self.prev_direction = "X"
+        self.target_orientation = 0
+        self.speed = 0.1
 
         self.DIR_to_TOF = {"N": 0, "S": 1, "E": 2, "W": 3}
 
@@ -51,25 +51,25 @@ class RobotControl:
             return
         self.bus.write_byte(self.TCAADDR, 1 << i)
 
-    def motor_fwd(direction):
-        print(f"Moving {direction} at {speed} speed")
+    def motor_fwd(self,direction):
+        print(f"Moving {direction} at {self.speed} speed")
         if direction == "N":
-            ESC2_M1_pwm.ChangeDutyCycle(2.5 * speed + 7.5)
+            ESC2_M1_pwm.ChangeDutyCycle(2.5 * self.speed + 7.5)
             ESC2_M2_pwm.ChangeDutyCycle(7.5)
             ESC1_M1_pwm.ChangeDutyCycle(0)
             ESC1_M2_pwm.ChangeDutyCycle(0)
         elif direction == "S":
-            ESC2_M1_pwm.ChangeDutyCycle(-2.5 * speed + 7.5)
+            ESC2_M1_pwm.ChangeDutyCycle(-2.5 * self.speed + 7.5)
             ESC2_M2_pwm.ChangeDutyCycle(7.5)
             ESC1_M1_pwm.ChangeDutyCycle(0)
             ESC1_M2_pwm.ChangeDutyCycle(0)
         elif direction == "E":
-            ESC1_M1_pwm.ChangeDutyCycle(2.5 * speed + 7.5)
+            ESC1_M1_pwm.ChangeDutyCycle(2.5 * self.speed + 7.5)
             ESC1_M2_pwm.ChangeDutyCycle(7.5)
             ESC2_M1_pwm.ChangeDutyCycle(0)
             ESC2_M2_pwm.ChangeDutyCycle(0)
         elif direction == "W":
-            ESC1_M1_pwm.ChangeDutyCycle(-2.5 * speed + 7.5)
+            ESC1_M1_pwm.ChangeDutyCycle(-2.5 * self.speed + 7.5)
             ESC1_M2_pwm.ChangeDutyCycle(7.5)
             ESC2_M1_pwm.ChangeDutyCycle(0)
             ESC2_M2_pwm.ChangeDutyCycle(0)
@@ -82,16 +82,16 @@ class RobotControl:
     def motor_spin(self, difference):
         if difference > 0:
             print("Rotating CW")
-            ESC1_M1_pwm.ChangeDutyCycle(7.5)
-            ESC1_M2_pwm.ChangeDutyCycle(8.75)
-            ESC2_M1_pwm.ChangeDutyCycle(7.5)
-            ESC2_M2_pwm.ChangeDutyCycle(8.75)
+            ESC1_M1_pwm.ChangeDutyCycle(7)
+            ESC1_M2_pwm.ChangeDutyCycle(7.75)
+            ESC2_M1_pwm.ChangeDutyCycle(7)
+            ESC2_M2_pwm.ChangeDutyCycle(7.75)
         else:
             print("Rotating CCW")
-            ESC1_M1_pwm.ChangeDutyCycle(7.5)
-            ESC1_M2_pwm.ChangeDutyCycle(6.25)
-            ESC2_M1_pwm.ChangeDutyCycle(7.5)
-            ESC2_M2_pwm.ChangeDutyCycle(6.25)
+            ESC1_M1_pwm.ChangeDutyCycle(7)
+            ESC1_M2_pwm.ChangeDutyCycle(7.25)
+            ESC2_M1_pwm.ChangeDutyCycle(7)
+            ESC2_M2_pwm.ChangeDutyCycle(7.25)
 
     #returns distance from a particular TOF sensor
     def get_distance(self, direction):
@@ -113,73 +113,42 @@ class RobotControl:
         #     self.motor_fwd(direction, self.get_free_space(direction) / 50)
         else:
             self.motor_fwd("X", 0)
+        #We will also check side distances
+        self.check_side_distance()
 
     def set_orientation(self):
-        self.imu.get_bearing_raw()
+        self.target_orientation = self.imu.get_bearing_raw()
 
-    def check_orientation(self, target):
-        diff = target - self.imu.get_bearing_raw()
-        while abs(diff) > 0.05 * target:
+    def check_orientation(self):
+        diff = self.target_orientation - self.imu.get_bearing_raw()
+        if abs(diff) > 0.05 * self.target_orientation:
             self.motor_spin(diff)
-            diff = target - self.imu.get_bearing_raw()
 
-    def check_motors_moving(self):
-        try:
-            if (
-                ESC1_M1_pwm.dutyCycle == 0
-                and ESC1_M2_pwm.duty_cycle == 0
-                and ESC2_M1_pwm.duty_cycle == 0
-                and ESC2_M2_pwm.duty_cycle == 0
-            ):
-                return False
-            return True
-        except Exception as e:
-            # print(f"Error in check motors moving: {e}")
-            return False
+    def check_side_distance(self):
+        # Here we will look at the side distances and decide if we need to move away from the wall
+        # we will use prev_direction to check that
+        side_distances = {
+            "N": self.get_free_space("N"),
+            "S": self.get_free_space("S"),
+            "E": self.get_free_space("E"),
+            "W": self.get_free_space("W"),
+        }
+        #If any of the distances is less than 50, we will move in opposite direction
+        #we will loop through all of the distances and check if any of them is less than 50, except the prev_direction
+        for direction, distance in side_distances.items():
+            if distance < 50 and direction != self.prev_direction:
+                # we will move in the opposite direction
+                if direction == "N":
+                    self.motor_fwd("S", self.speed)
+                elif direction == "S":
+                    self.motor_fwd("N", self.speed)
+                elif direction == "E":
+                    self.motor_fwd("W", self.speed)
+                elif direction == "W":
+                    self.motor_fwd("E", self.speed)
+                # we will break the loop after moving in the opposite direction
+                break
 
-    def check_motors_direction(self):
-        # Get the duty cycles of the PWM signals
-        duty_cycle_ESC1_M1 = ESC1_M1_pwm.duty_cycle
-        duty_cycle_ESC1_M2 = ESC1_M2_pwm.duty_cycle
-        duty_cycle_ESC2_M1 = ESC2_M1_pwm.duty_cycle
-        duty_cycle_ESC2_M2 = ESC2_M2_pwm.duty_cycle
-
-        # Check if both motors are stationary
-        if (
-            duty_cycle_ESC1_M1 == 0
-            and duty_cycle_ESC1_M2 == 0
-            and duty_cycle_ESC2_M1 == 0
-            and duty_cycle_ESC2_M2 == 0
-        ):
-            return "X"
-
-        # Check for forward movement
-        elif (duty_cycle_ESC1_M1 == 0 and duty_cycle_ESC1_M2 == 0) and (
-            duty_cycle_ESC2_M1 > 7.5 and duty_cycle_ESC2_M2 == 7.5
-        ):
-            return "N"
-
-        # Check for backward movement
-        elif (duty_cycle_ESC1_M1 == 0 and duty_cycle_ESC1_M2 == 0) and (
-            duty_cycle_ESC2_M1 < 7.5 and duty_cycle_ESC2_M2 == 7.5
-        ):
-            return "S"
-
-        # Check for left movement
-        elif (duty_cycle_ESC1_M1 > 7.5 and duty_cycle_ESC1_M2 == 7.5) and (
-            duty_cycle_ESC2_M1 == 0 and duty_cycle_ESC2_M2 == 0
-        ):
-            return "W"
-
-        # Check for right movement
-        elif (duty_cycle_ESC1_M1 < 7.5 and duty_cycle_ESC1_M2 == 7.5) and (
-            duty_cycle_ESC2_M1 == 0 and duty_cycle_ESC2_M2 == 0
-        ):
-            return "E"
-
-        # check for rotation
-        else:
-            return "X"
 
     def sensor_check(self):
         try:
@@ -190,19 +159,12 @@ class RobotControl:
 
         # Now we will enter a forever loop to continously check for imu+tof
         while True:
-            try:
-                # first we check if motors are moving or not
-                if self.check_motors_moving():
-                    print("Motors are moving")
-                    # Now we have to find in which direction the motors are moving
-                    motor_direction = self.check_motors_direction()
-                    print(f"Motors are moving in {motor_direction} direction")
-                    # Now we make sure we stop the motors if its too close
-                    if self.get_free_space(motor_direction) < 20:
-                        self.motor_fwd("X")
-                else:
-                    # print("Motors are not moving")
-                    time.sleep(1)
-            except Exception as e:
-                print(f"Error in sensor_check: {e}")
-                time.sleep(1)
+            # we do an if statement to see if the game state is paused or not
+            if DecisionModule.game_state == "paused":
+                # if the game state is paused we will stop the motors
+                self.motor_fwd("X")
+            else:
+                # I need to lock the motors here
+                self.check_orientation()
+        
+
