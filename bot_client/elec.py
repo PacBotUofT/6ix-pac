@@ -29,17 +29,20 @@ ESC1_M2_pwm.start(0)
 ESC2_M1_pwm.start(0)
 ESC2_M2_pwm.start(0)
 
-speed = 0.5  # 0-1
+speed = 0.1  # 0-1
 
+min_distance = 50
 
 class RobotControl:
     def __init__(self):
         self.bus = smbus.SMBus(1)
-        self.i2c = busio.I2C(board.SCL, board.SDA)
         self.TCAADDR = 0x70
-        self.tof = adafruit_vl53l0x.VL53L0X(self.i2c)
+        self.i2c = busio.I2C(board.SCL, board.SDA)
+        self.TOF = None
+        self.tcaselect(4)
         self.imu = py_lis3mdl.LIS3MDL()
         self.imu.mode_continuous()
+        self.prev_direction = "X"
 
         self.DIR_to_TOF = {"N": 0, "S": 1, "E": 2, "W": 3}
 
@@ -90,27 +93,29 @@ class RobotControl:
             ESC2_M1_pwm.ChangeDutyCycle(7.5)
             ESC2_M2_pwm.ChangeDutyCycle(6.25)
 
+    #returns distance from a particular TOF sensor
     def get_distance(self, direction):
-        self.tcaselect(self.DIR_to_TOF[direction])
-        time.sleep(0.1)
-        return self.tof.range
+        if self.prev_direction != direction:
+            self.tcaselect(self.DIR_to_TOF[direction])
+            self.prev_direction = direction
+        self.TOF = adafruit_vl53l0x.VL53L0X(self.i2c)
+        return self.TOF.range
 
     def get_free_space(self, direction):
         distance = self.get_distance(direction)
-        return distance - 20
+        return distance - min_distance
 
     def move_robot(self, direction):
-        self.check_orientation(0)
+        # self.check_orientation(0)
         if self.get_free_space(direction) > 50:
             self.motor_fwd(direction, 100)
-        elif 0 < self.get_free_space(direction) < 50:
-            self.motor_fwd(direction, self.get_free_space(direction) / 50)
+        # elif 0 < self.get_free_space(direction) < 50:
+        #     self.motor_fwd(direction, self.get_free_space(direction) / 50)
         else:
             self.motor_fwd("X", 0)
 
     def set_orientation(self):
-        input("Press Enter to set target orientation")
-        target_orientation = self.imu.get_bearing_raw()
+        self.imu.get_bearing_raw()
 
     def check_orientation(self, target):
         diff = target - self.imu.get_bearing_raw()
@@ -119,14 +124,18 @@ class RobotControl:
             diff = target - self.imu.get_bearing_raw()
 
     def check_motors_moving(self):
-        if (
-            ESC1_M1_pwm.duty_cycle == 0
-            and ESC1_M2_pwm.duty_cycle == 0
-            and ESC2_M1_pwm.duty_cycle == 0
-            and ESC2_M2_pwm.duty_cycle == 0
-        ):
+        try:
+            if (
+                ESC1_M1_pwm.dutyCycle == 0
+                and ESC1_M2_pwm.duty_cycle == 0
+                and ESC2_M1_pwm.duty_cycle == 0
+                and ESC2_M2_pwm.duty_cycle == 0
+            ):
+                return False
+            return True
+        except Exception as e:
+            # print(f"Error in check motors moving: {e}")
             return False
-        return True
 
     def check_motors_direction(self):
         # Get the duty cycles of the PWM signals
@@ -192,7 +201,7 @@ class RobotControl:
                     if self.get_free_space(motor_direction) < 20:
                         self.motor_fwd("X")
                 else:
-                    print("Motors are not moving")
+                    # print("Motors are not moving")
                     time.sleep(1)
             except Exception as e:
                 print(f"Error in sensor_check: {e}")
