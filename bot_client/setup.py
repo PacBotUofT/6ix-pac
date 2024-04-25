@@ -6,35 +6,34 @@ import py_lis3mdl
 import time
 import adafruit_vl53l0x
 
-ESC1_M1 = 17
-ESC1_M2 = 27
-ESC2_M1 = 22
-ESC2_M2 = 10
+ESC1_M1 = 21
+ESC1_M2 = 20
+ESC2_M1 = 19
+ESC2_M2 = 26
 
 min_distance = 20
 safe_distance = 50
 distance_var = 0
 target_orientation = 0
-motor_speed = 0.5 #0-1
+motor_speed = 0.4 #0-1
 
-def tcaselect(i):
-    if i > 7:
-        return
-    bus.write_byte(TCAADDR, 1 << i)
-
-bus = smbus.SMBus(10)  # Use bus 1 for Raspberry Pi 3
-i2c = busio.I2C(44, 45)
-
+# Initialize I2C bus and multiplexer
+bus = smbus.SMBus(1)  # Use bus 1 for Raspberry Pi 4
 TCAADDR = 0x70
 
-tof_sensor = adafruit_vl53l0x.VL53L0X(i2c)
-#Sensors are connected clockwise starting from north left
-for i in range(4):
-    tcaselect(i)
-    time.sleep(0.2)  # Allow the sensor to power up
+# Initialize TOF sensors
+i2c = busio.I2C(board.SCL, board.SDA)
 
-imu_sensor = py_lis3mdl.LIS3MDL()
-imu_sensor.mode_continuous()
+
+# Function to select multiplexer channel
+def tcaselect(channel):
+    bus.write_byte(TCAADDR, 1 << channel)
+    time.sleep(0.2)
+
+# Initialize IMU sensor
+tcaselect(4)
+IMU = py_lis3mdl.LIS3MDL()
+IMU.mode_continuous()
 
 GPIO.setmode(GPIO.BCM)
 
