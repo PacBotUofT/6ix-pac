@@ -6,16 +6,16 @@ import py_lis3mdl
 import time
 import adafruit_vl53l0x
 
-ESC1_M1 = 21
-ESC1_M2 = 20
-ESC2_M1 = 19
-ESC2_M2 = 26
+ESC1_M1 = 19
+ESC1_M2 = 26
+ESC2_M1 = 20
+ESC2_M2 = 21
 
 min_distance = 20
 safe_distance = 50
 distance_var = 0
 target_orientation = 0
-motor_speed = 0.4 #0-1
+motor_speed = 0.1 #0-1
 
 # Initialize I2C bus and multiplexer
 bus = smbus.SMBus(1)  # Use bus 1 for Raspberry Pi 4

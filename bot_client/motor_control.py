@@ -17,17 +17,17 @@ def motor_fwd(direction, speed=0.3):
         ESC1_M1_pwm.ChangeDutyCycle(0)
         ESC1_M2_pwm.ChangeDutyCycle(0)
     elif direction == 'S':
-        ESC2_M1_pwm.ChangeDutyCycle(-2.5*speed + 7.5)
+        ESC2_M1_pwm.ChangeDutyCycle(-2.5*speed + 7)
         ESC2_M2_pwm.ChangeDutyCycle(7)
         ESC1_M1_pwm.ChangeDutyCycle(0)
         ESC1_M2_pwm.ChangeDutyCycle(0)
     elif direction == 'E':
-        ESC1_M1_pwm.ChangeDutyCycle(2.5*speed + 7.5)
+        ESC1_M1_pwm.ChangeDutyCycle(-2.5*speed + 7)
         ESC1_M2_pwm.ChangeDutyCycle(7)
         ESC2_M1_pwm.ChangeDutyCycle(0)
         ESC2_M2_pwm.ChangeDutyCycle(0)
     elif direction == 'W':
-        ESC1_M1_pwm.ChangeDutyCycle(-2.5*speed + 7.5)
+        ESC1_M1_pwm.ChangeDutyCycle(2.5*speed + 7.5)
         ESC1_M2_pwm.ChangeDutyCycle(7)
         ESC2_M1_pwm.ChangeDutyCycle(0)
         ESC2_M2_pwm.ChangeDutyCycle(0)
@@ -65,11 +65,11 @@ def get_free_space(direction):
 
 #moves robot until distance is not safe
 def move_robot(direction):
-    check_orientation(target_orientation)
+    # check_orientation(target_orientation)
     if(get_free_space(direction) > safe_distance):
         motor_fwd(direction, motor_speed)
-    elif (get_free_space(direction) < safe_distance and get_free_space(direction) > 0):
-        motor_fwd(direction, get_free_space(direction)/safe_distance)
+    # elif (get_free_space(direction) > 0):
+    #     motor_fwd(direction, get_free_space(direction)/safe_distance)
     else:    
         motor_fwd('X', 0)
 
