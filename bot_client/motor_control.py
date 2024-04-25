@@ -55,6 +55,7 @@ def motor_spin(difference):
 #returns distance from a particular TOF sensor
 def get_distance(direction):
     tcaselect(DIR_to_TOF[direction])
+    TOF = adafruit_vl53l0x.VL53L0X(i2c)
     return TOF.range
 
 #returns how much safe space is left

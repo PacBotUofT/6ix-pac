@@ -24,7 +24,6 @@ TCAADDR = 0x70
 # Initialize TOF sensors
 i2c = busio.I2C(board.SCL, board.SDA)
 
-TOF = adafruit_vl53l0x.VL53L0X(i2c)
 
 # Function to select multiplexer channel
 def tcaselect(channel):
