@@ -59,22 +59,6 @@ class LIS3MDL(object):
         self.operating_mode = operating_mode
         self.fast_ODR = fast_ODR
         self._declination = -10.10
-<<<<<<< HEAD
-        self._calibration = [
-            [1.419921036152277, -0.029949764313015315, -659.2571999858343],
-            [-0.029949764313015315, 1.0021360882289305, 1390.9391316004956],
-            [0.0, 0.0, 1.0],
-        ]
-        chip_id = self._read_byte(REG_CHIP_ID)
-        if chip_id != 0x3D:
-            msg = "Chip ID returned 0x%x instead of 0x3d; is the wrong chip?"
-            logging.warning(msg, chip_id)
-        self._write_byte(REG_CONTROL_1, operating_mode | output_data_rate | fast_ODR)
-
-    def __del__(self):
-        self._write_byte(REG_CONTROL_2, REG_REBOOT)
-
-=======
         self._calibration = [[1.419921036152277, -0.029949764313015315, -659.2571999858343],
                              [-0.029949764313015315, 1.0021360882289305, 1390.9391316004956],
                              [0.0, 0.0, 1.0]]
@@ -87,7 +71,6 @@ class LIS3MDL(object):
     def __del__(self):
         self._write_byte(REG_CONTROL_2, REG_REBOOT)
     
->>>>>>> master
     def mode_continuous(self):
         self._write_byte(REG_CONTROL_3, 0x00)  # Set operation mode.
 
@@ -121,11 +104,7 @@ class LIS3MDL(object):
             status = self._read_byte(REG_STATUS_1)
             if status & STAT_OVL:
                 # Some values have reached an overflow.
-<<<<<<< HEAD
-                msg = "Magnetic sensor overflow."
-=======
                 msg = ("Magnetic sensor overflow.")
->>>>>>> master
                 logging.warning(msg)
             if status & STAT_DRDY:
                 # Data is ready to read.
@@ -193,19 +172,11 @@ class LIS3MDL(object):
         try:
             d = float(value)
             if d < -180.0 or d > 180.0:
-<<<<<<< HEAD
-                logging.error("Declination must be >= -180 and <= 180.")
-            else:
-                self._declination = d
-        except:
-            logging.error("Declination must be a float value.")
-=======
                 logging.error(u'Declination must be >= -180 and <= 180.')
             else:
                 self._declination = d
         except:
             logging.error(u'Declination must be a float value.')
->>>>>>> master
 
     def get_declination(self):
         """Return the current set value of magnetic declination."""
@@ -220,29 +191,12 @@ class LIS3MDL(object):
                     c[i][j] = float(value[i][j])
             self._calibration = c
         except:
-<<<<<<< HEAD
-            logging.error("Calibration must be a 3x3 float matrix.")
-=======
             logging.error(u'Calibration must be a 3x3 float matrix.')
->>>>>>> master
 
     def get_calibration(self):
         """Return the current set value of the calibration matrix."""
         return self._calibration
 
-<<<<<<< HEAD
-    declination = property(
-        fget=get_declination,
-        fset=set_declination,
-        doc="Magnetic declination to adjust bearing.",
-    )
-
-    calibration = property(
-        fget=get_calibration,
-        fset=set_calibration,
-        doc="Transformation matrix to adjust (x, y) magnetic vector.",
-    )
-=======
     declination = property(fget=get_declination,
                            fset=set_declination,
                            doc=u'Magnetic declination to adjust bearing.')
@@ -250,4 +204,3 @@ class LIS3MDL(object):
     calibration = property(fget=get_calibration,
                            fset=set_calibration,
                            doc=u'Transformation matrix to adjust (x, y) magnetic vector.')
->>>>>>> master
