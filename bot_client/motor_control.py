@@ -80,8 +80,12 @@ def set_orientation():
 
 #rotate robot w imu if needed
 def check_orientation(target):
-    diff = target - IMU.get_bearing_raw()
-    while abs(diff) > 0.05 * target:
-        motor_spin(diff)
+    try:
         diff = target - IMU.get_bearing_raw()
-    return True
+        while abs(diff) > 0.05 * target:
+            motor_spin(diff)
+            diff = target - IMU.get_bearing_raw()
+        return True
+    except OSError as e:
+                    print(f"Error reading sensor data: {e}")
+                
