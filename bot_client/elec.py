@@ -1,99 +1,132 @@
 import smbus
 import board
 import busio
-import RPi.GPIO as GPIO
 import py_lis3mdl
 import time
 import adafruit_vl53l0x
+import pigpio
 
 
-ESC1_M1 = 17
-ESC1_M2 = 27
-ESC2_M1 = 22
-ESC2_M2 = 10
+# Define GPIO pins
+ESC1_M1 = 19
+ESC1_M2 = 26
+ESC2_M1 = 20
+ESC2_M2 = 21
 
-GPIO.setmode(GPIO.BCM)
 
-GPIO.setup(ESC1_M1, GPIO.OUT)
-GPIO.setup(ESC1_M2, GPIO.OUT)
-GPIO.setup(ESC2_M1, GPIO.OUT)
-GPIO.setup(ESC2_M2, GPIO.OUT)
+VL53L0X_REG_SYSTEM_MODE_GPIO1 = 0x11
+VL53L0X_DISTANCE_MODE_SHORT = 0x02
+# Manually set distance mode to short range
 
-ESC1_M1_pwm = GPIO.PWM(ESC1_M1, 50)
-ESC1_M2_pwm = GPIO.PWM(ESC1_M2, 50)
-ESC2_M1_pwm = GPIO.PWM(ESC2_M1, 50)
-ESC2_M2_pwm = GPIO.PWM(ESC2_M2, 50)
-
-ESC1_M1_pwm.start(0)
-ESC1_M2_pwm.start(0)
-ESC2_M1_pwm.start(0)
-ESC2_M2_pwm.start(0)
-
-min_distance = 50
 
 class RobotControl:
     def __init__(self):
         self.bus = smbus.SMBus(1)
         self.TCAADDR = 0x70
         self.i2c = busio.I2C(board.SCL, board.SDA)
-        self.TOF = None
-        self.tcaselect(4)
+
+        # Init TOF Sensors
+        self.tcaselect(0)
+        self.TOF = adafruit_vl53l0x.VL53L0X(self.i2c)
+        self.TOF._write_u8(VL53L0X_REG_SYSTEM_MODE_GPIO1, VL53L0X_DISTANCE_MODE_SHORT)
+
+        # Init IMU Sensor
         self.imu = py_lis3mdl.LIS3MDL()
         self.imu.mode_continuous()
-        self.prev_direction = "X"
         self.target_orientation = 0
-        self.speed = 0.1
+        self.alpha = 0.9
+        self.filter_value = None
 
         self.DIR_to_TOF = {"N": 0, "S": 1, "E": 2, "W": 3}
+        self.speed = 0.2
+
+        # Low Pass Filter
+
+        self.init_pigpio()
+
+    def init_pigpio(self):
+        self.motor = pigpio.pi()
+        # Setup GPIO pins as outputs
+        self.motor.set_mode(ESC1_M1, pigpio.OUTPUT)
+        self.motor.set_mode(ESC1_M2, pigpio.OUTPUT)
+        self.motor.set_mode(ESC2_M1, pigpio.OUTPUT)
+        self.motor.set_mode(ESC2_M2, pigpio.OUTPUT)
+
+        # Initialize PWM
+        self.motor.set_PWM_frequency(ESC1_M1, 50)  # 50 Hz frequency
+        self.motor.set_PWM_frequency(ESC1_M2, 50)
+        self.motor.set_PWM_frequency(ESC2_M1, 50)
+        self.motor.set_PWM_frequency(ESC2_M2, 50)
+
+        self.motor.set_PWM_range(ESC1_M1, 2000)  # Set PWM range to 0-100%
+        self.motor.set_PWM_range(ESC1_M2, 2000)
+        self.motor.set_PWM_range(ESC2_M1, 2000)
+        self.motor.set_PWM_range(ESC2_M2, 2000)
+
+        self.motor.set_PWM_dutycycle(ESC1_M1, 0)  # Initialize PWM at 0% duty cycle
+        self.motor.set_PWM_dutycycle(ESC1_M2, 0)
+        self.motor.set_PWM_dutycycle(ESC2_M1, 0)
+        self.motor.set_PWM_dutycycle(ESC2_M2, 0)
 
     def tcaselect(self, i):
         if i > 7:
             return
         self.bus.write_byte(self.TCAADDR, 1 << i)
 
-    def motor_fwd(self,direction):
-        print(f"Moving {direction} at {self.speed} speed")
+    def motor_fwd(self, direction):
+        # print(f"Moving {direction} at {self.speed} speed")
         if direction == "N":
-            ESC2_M1_pwm.ChangeDutyCycle(2.5 * self.speed + 7.5)
-            ESC2_M2_pwm.ChangeDutyCycle(7.5)
-            ESC1_M1_pwm.ChangeDutyCycle(0)
-            ESC1_M2_pwm.ChangeDutyCycle(0)
+            self.motor.set_PWM_dutycycle(ESC2_M1, 50 * self.speed + 150)
+            self.motor.set_PWM_dutycycle(ESC2_M2, 150)
+            self.motor.set_PWM_dutycycle(ESC1_M1, 0)
+            self.motor.set_PWM_dutycycle(ESC1_M2, 0)
         elif direction == "S":
-            ESC2_M1_pwm.ChangeDutyCycle(-2.5 * self.speed + 7.5)
-            ESC2_M2_pwm.ChangeDutyCycle(7.5)
-            ESC1_M1_pwm.ChangeDutyCycle(0)
-            ESC1_M2_pwm.ChangeDutyCycle(0)
+            self.motor.set_PWM_dutycycle(ESC2_M1, -50 * self.speed + 150)
+            self.motor.set_PWM_dutycycle(ESC2_M2, 150)
+            self.motor.set_PWM_dutycycle(ESC1_M1, 0)
+            self.motor.set_PWM_dutycycle(ESC1_M2, 0)
         elif direction == "E":
-            ESC1_M1_pwm.ChangeDutyCycle(2.5 * self.speed + 7.5)
-            ESC1_M2_pwm.ChangeDutyCycle(7.5)
-            ESC2_M1_pwm.ChangeDutyCycle(0)
-            ESC2_M2_pwm.ChangeDutyCycle(0)
+            self.motor.set_PWM_dutycycle(ESC1_M1, 50 * self.speed + 150)
+            self.motor.set_PWM_dutycycle(ESC1_M2, 150)
+            self.motor.set_PWM_dutycycle(ESC2_M1, 0)
+            self.motor.set_PWM_dutycycle(ESC2_M2, 0)
         elif direction == "W":
-            ESC1_M1_pwm.ChangeDutyCycle(-2.5 * self.speed + 7.5)
-            ESC1_M2_pwm.ChangeDutyCycle(7.5)
-            ESC2_M1_pwm.ChangeDutyCycle(0)
-            ESC2_M2_pwm.ChangeDutyCycle(0)
+            self.motor.set_PWM_dutycycle(ESC1_M1, -50 * self.speed + 150)
+            self.motor.set_PWM_dutycycle(ESC1_M2, 150)
+            self.motor.set_PWM_dutycycle(ESC2_M1, 0)
+            self.motor.set_PWM_dutycycle(ESC2_M2, 0)
         elif direction == "X":
-            ESC1_M1_pwm.ChangeDutyCycle(0)
-            ESC1_M2_pwm.ChangeDutyCycle(0)
-            ESC2_M1_pwm.ChangeDutyCycle(0)
-            ESC2_M2_pwm.ChangeDutyCycle(0)
+            self.motor.set_PWM_dutycycle(ESC1_M1, 0)
+            self.motor.set_PWM_dutycycle(ESC1_M2, 0)
+            self.motor.set_PWM_dutycycle(ESC2_M1, 0)
+            self.motor.set_PWM_dutycycle(ESC2_M2, 0)
 
-    def motor_spin(self, difference):
-        if difference > 0:
-            print("Rotating CW")
-            ESC1_M1_pwm.ChangeDutyCycle(7)
-            ESC1_M2_pwm.ChangeDutyCycle(7.75)
-            ESC2_M1_pwm.ChangeDutyCycle(7)
-            ESC2_M2_pwm.ChangeDutyCycle(7.75)
+    def motor_spin(self, rotate):
+        if rotate > 0:
+            # print("Rotating CW")
+            self.motor.set_PWM_dutycycle(ESC1_M1, 150)
+            self.motor.set_PWM_dutycycle(ESC1_M2, 155)
+            self.motor.set_PWM_dutycycle(ESC2_M1, 150)
+            self.motor.set_PWM_dutycycle(ESC2_M2, 155)
         else:
-            print("Rotating CCW")
-            ESC1_M1_pwm.ChangeDutyCycle(7)
-            ESC1_M2_pwm.ChangeDutyCycle(7.25)
-            ESC2_M1_pwm.ChangeDutyCycle(7)
-            ESC2_M2_pwm.ChangeDutyCycle(7.25)
+            # print("Rotating CCW")
+            self.motor.set_PWM_dutycycle(ESC1_M1, 150)
+            self.motor.set_PWM_dutycycle(ESC1_M2, 140)
+            self.motor.set_PWM_dutycycle(ESC2_M1, 150)
+            self.motor.set_PWM_dutycycle(ESC2_M2, 140)
 
-    #returns distance from a particular TOF sensor
+    def get_filtered_imu(self):
+        new_value = self.imu.get_bearing_raw()
+        if self.filtered_value is None:
+            self.filtered_value = new_value
+        else:
+            self.filtered_value = (
+                self.alpha * new_value + (1 - self.alpha) * self.filtered_value
+            )
+
+        return self.filtered_value
+
+    # returns distance from a particular TOF sensor
     def get_distance(self, direction):
         if self.prev_direction != direction:
             self.tcaselect(self.DIR_to_TOF[direction])
@@ -113,7 +146,7 @@ class RobotControl:
         #     self.motor_fwd(direction, self.get_free_space(direction) / 50)
         else:
             self.motor_fwd("X", 0)
-        #We will also check side distances
+        # We will also check side distances
         self.check_side_distance()
 
     def set_orientation(self):
@@ -133,8 +166,8 @@ class RobotControl:
             "E": self.get_free_space("E"),
             "W": self.get_free_space("W"),
         }
-        #If any of the distances is less than 50, we will move in opposite direction
-        #we will loop through all of the distances and check if any of them is less than 50, except the prev_direction
+        # If any of the distances is less than 50, we will move in opposite direction
+        # we will loop through all of the distances and check if any of them is less than 50, except the prev_direction
         for direction, distance in side_distances.items():
             if distance < 50 and direction != self.prev_direction:
                 # we will move in the opposite direction
@@ -148,7 +181,6 @@ class RobotControl:
                     self.motor_fwd("E", self.speed)
                 # we will break the loop after moving in the opposite direction
                 break
-
 
     def sensor_check(self):
         try:
@@ -166,5 +198,3 @@ class RobotControl:
             else:
                 # I need to lock the motors here
                 self.check_orientation()
-        
-
