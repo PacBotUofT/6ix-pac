@@ -3,6 +3,8 @@ import json
 
 # Asyncio (for concurrency)
 import asyncio
+import multiprocessing
+import time
 
 # Websockets (for communication with the server)
 from websockets.sync.client import connect, ClientConnection  # type: ignore
@@ -27,6 +29,9 @@ signal.signal(signal.SIGINT, signal.SIG_DFL)
 from terminalColors import *
 
 import sys
+
+if "-elec" in sys.argv:
+    from motor_control import set_orientation
 
 
 # Get the connect URL from the config.json file
@@ -65,6 +70,17 @@ class PacbotClient:
         # Decision module (policy) to make high-level decisions
         self.decisionModule: DecisionModule = DecisionModule(self.state)
 
+        # Test code to test second process
+        self.second_process = multiprocessing.Process(
+            target=self.test_funtion_for_second_process
+        )
+        self.second_process.start()
+
+    def test_funtion_for_second_process(self):
+        while True:
+            print("This is a test function for the second process")
+            time.sleep(1)
+
     async def run(self) -> None:
         """
         Connect to the server, then run
@@ -74,6 +90,9 @@ class PacbotClient:
         await self.connect()
 
         try:  # Try receiving messages indefinitely
+            if "-elec" in sys.argv:
+                set_orientation()
+
             if self._socketOpen:
                 await asyncio.gather(
                     self.receiveLoop(), self.decisionModule.decisionLoop()
