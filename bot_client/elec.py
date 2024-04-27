@@ -32,7 +32,7 @@ class RobotControl:
         self.TOF = adafruit_vl53l0x.VL53L0X(self.i2c)
         self.min_distance = 20
         self.safe_distance = 100
-        self.side_safe_distance = 20
+        self.side_safe_distance = 30
 
         # Init IMU Sensor
         self.imu = py_lis3mdl.LIS3MDL()
@@ -170,26 +170,24 @@ class RobotControl:
         side_distances = {}
         # Compute side distances only for perpendicular directions
         if direction in ["N", "S"]:
-            side_distances = {"E": self.get_free_space("E"), "W": self.get_free_space("W")}
+            side_distances = {
+                "E": self.get_free_space("E"),
+                "W": self.get_free_space("W"),
+            }
         elif direction in ["E", "W"]:
-            side_distances = {"N": self.get_free_space("N"), "S": self.get_free_space("S")}
+            side_distances = {
+                "N": self.get_free_space("N"),
+                "S": self.get_free_space("S"),
+            }
         # If any of the distances is less than 50, we will move in opposite direction
         # we will loop through all of the distances and check if any of them is less than 50, except the prev_direction
         for _direction, distance in side_distances.items():
-            if (
-                distance < self.side_safe_distance
-            ):
+            if distance < self.side_safe_distance:
                 return OPPOSITE_DIRECTIONS[_direction]
 
         return "X"
 
     def imu_check(self, state):
-        try:
-            # first we have to set the orientation of the IMU
-            self.set_orientation()
-        except Exception as e:
-            print(f"Error in setting orientation: {e}")
-
         # Now we will enter a forever loop to continously check for imu+tof
         while True:
             # we do an if statement to see if the game state is paused or not
@@ -197,6 +195,11 @@ class RobotControl:
             #     # if the game state is paused we will stop the motors
             #     self.motor_fwd("X")
             # else:
-                # I need to lock the motors here
+            # I need to lock the motors here
             # self.check_orientation()
             continue
+
+    def motor_cleanup(self):
+        print("stopping howe")
+        self.motor_fwd("X")
+        self.motor.stop()
