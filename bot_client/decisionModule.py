@@ -15,8 +15,6 @@ shouldRunElec = "-elec" in sys.argv
 showPrintStatements = "-debug" in sys.argv
 
 
-GRID_WIDTH = 31
-GRID_HEIGHT = 31
 DISTANCE_THRESHOLD = 5
 
 ALL_DIRECTIONS = [
@@ -177,11 +175,6 @@ class DecisionModule:
         head.g = 0
         head.h = self.heuristic.get_overall_heuristic(start, target)
         head.f = head.h
-
-        if self.is_heap_reset_by_level[self.state.currLevel - 1] == False:
-            open_list: List[Node] = list()
-            heapq.heapify(open_list)
-            self.is_heap_reset_by_level[self.state.currLevel - 1] = True
 
         heapq.heappush(open_list, head)
 
