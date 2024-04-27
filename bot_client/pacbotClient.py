@@ -90,8 +90,8 @@ class PacbotClient:
         await self.connect()
 
         try:  # Try receiving messages indefinitely
-            if shouldRunElec:
-                set_orientation()
+            # if shouldRunElec:
+            #     set_orientation()
 
             if self._socketOpen:
                 await asyncio.gather(

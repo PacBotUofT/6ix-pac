@@ -13,11 +13,6 @@ ESC1_M2 = 20
 ESC2_M1 = 26
 ESC2_M2 = 19
 
-
-
-VL53L0X_REG_SYSTEM_MODE_GPIO1 = 0x11
-VL53L0X_DISTANCE_MODE_SHORT = 0x02
-
 OPPOSITE_DIRECTIONS = {
     "N": "S",
     "S": "N",
@@ -35,9 +30,8 @@ class RobotControl:
         # Init TOF Sensors
         self.tcaselect(0)
         self.TOF = adafruit_vl53l0x.VL53L0X(self.i2c)
-        self.TOF._write_u8(VL53L0X_REG_SYSTEM_MODE_GPIO1, VL53L0X_DISTANCE_MODE_SHORT)
         self.min_distance = 20
-        self.safe_distance = 50
+        self.safe_distance = 100
         self.side_safe_distance = 20
 
         # Init IMU Sensor
@@ -137,7 +131,6 @@ class RobotControl:
 
     def get_free_space(self, direction):
         self.tcaselect(self.DIR_to_TOF[direction])
-
         return self.TOF.range - self.min_distance
 
     def get_safe_direction(self, direction):
@@ -153,8 +146,10 @@ class RobotControl:
         if direction == "X":
             self.motor_fwd("X")
         elif self.get_free_space(direction) > self.safe_distance:
-            return direction            
-        # self.motor_fwd(self.get_safe_direction(direction))
+            self.motor_fwd(direction)
+        else:
+            self.motor_fwd("X")
+        
 
     def set_orientation(self):
         self.imu.set_declination(14.11)
