@@ -43,7 +43,9 @@ class DecisionModule:
         self.elec = elec
         self.heuristic = Heuristic(state)
         self.target = TargetSelector(state)
-        self.is_heap_reset_by_level = [False] * 5
+        self.previous_location = self.state.pacmanLoc
+        self.same_move_counter = 0
+        self.hc_move: Directions | None = None
 
     # TODO: Consider chase vs scatter mode.
     def _get_target(self) -> Location:
@@ -218,7 +220,7 @@ class DecisionModule:
 
     async def decisionLoop(self) -> None:
         left_count = 5
-        count = 5
+        right_count = 5
         while self.state.isConnected():
             if self.state.gameMode == GameModes.PAUSED.value:
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
@@ -227,23 +229,27 @@ class DecisionModule:
                 continue
             self.state.lock()
 
+            self.hc_move = None
             if self.state.currLives == 3 and left_count > 0:
                 left_count -= 1
-                self.elec.move_robot("W")
-                self.state.unlock()
-                await asyncio.sleep(0.01)
-                continue
-            elif self.state.currLives == 2 and count > 0:
-                count -= 1
-                self.elec.move_robot("E")
-                self.state.unlock()
-                await asyncio.sleep(0.01)
-                continue
+                self.hc_move = Directions.LEFT
+            elif self.state.currLives == 2 and right_count > 0:
+                right_count -= 1
+                self.hc_move = Directions.RIGHT
 
             if measure_time_enabled:
                 start_time = time.time()  # Start timer
 
-            next_move = self._get_next_move()
+            if self.previous_location == self.state.pacmanLoc:
+                self.same_move_counter += 1
+
+                if self.same_move_counter >= 4:
+                    self.same_move_counter = 2
+                    self.elec.motor_spin()
+                    time.sleep(0.5)
+            else:
+                self.same_move_counter = 0
+                self.previous_location = self.state.pacmanLoc
 
             if showPrintStatements:
                 print(
@@ -256,6 +262,9 @@ class DecisionModule:
                 with open("time_log.txt", "a") as file:
                     file.write(f"{end_time-start_time}\n")
 
+            next_move = (
+                self.hc_move if self.hc_move is not None else self._get_next_move()
+            )
             elec_move = direction_to_elec_move(next_move)
 
             if shouldRunElec:
