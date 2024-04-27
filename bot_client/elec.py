@@ -156,11 +156,12 @@ class RobotControl:
             self.motor_fwd(self.get_safe_direction(direction))
 
     def set_orientation(self):
+        self.imu.set_declination(14.11)
         self.target_orientation = self.imu.get_bearing_raw()
 
     def check_orientation(self):
-        diff = self.target_orientation - self.imu.get_bearing_raw()
-        if abs(diff) > 0.05 * self.target_orientation:
+        diff = self.target_orientation - self.get_filtered_imu()
+        if abs(diff) > 0.5 * self.target_orientation:
             self.motor_spin(diff)
 
     def check_side_distance(self, direction):
