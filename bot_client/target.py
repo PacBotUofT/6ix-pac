@@ -117,6 +117,7 @@ class TargetSelector:
         Get the closest super pellet to the current location of Pacman
         """
         try:
+
             available_super_pellets = self.get_available_super_pellets()
 
             closest_super_pellet = min(

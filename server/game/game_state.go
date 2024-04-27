@@ -592,6 +592,3 @@ func (gs *gameState) handleStepEvents() {
 	// Decrement the fruit steps
 	gs.decrementFruitSteps()
 }
-
-// debug message for location:
-// fmt.Printf("Pacman's location: Row %d, Col %d\n", gs.pacmanLoc.row, gs.pacmanLoc.col)
