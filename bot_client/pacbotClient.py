@@ -72,15 +72,16 @@ class PacbotClient:
         # Game state object to store the game information
         self.state: GameState = GameState()
 
-        # Decision module (policy) to make high-level decisions
-        self.decisionModule: DecisionModule = DecisionModule(self.state)
-
         # Elec code for controlling Robot
         self.elec = RobotControl()
         self.elec_process = multiprocessing.Process(
             target=self.elec.imu_check, args=(self.state,)
         )
         self.elec_process.start()
+
+        # Decision module (policy) to make high-level decisions
+        self.decisionModule: DecisionModule = DecisionModule(self.state, self.elec)
+
 
     async def run(self) -> None:
         """

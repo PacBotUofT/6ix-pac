@@ -8,13 +8,12 @@ from util import location_to_direction, direction_to_elec_move, next_move_in_dir
 from gameState import GameState, Directions, Location, GameModes
 import sys
 import time
+from elec import RobotControl
 
 measure_time_enabled = "-measure-time" in sys.argv
 shouldRunElec = "-elec" in sys.argv
 showPrintStatements = "-debug" in sys.argv
 
-if shouldRunElec:
-    from motor_control import move_robot, motor_fwd
 
 GRID_WIDTH = 27
 GRID_HEIGHT = 31
@@ -35,13 +34,14 @@ class DecisionModule:
     programming for Pacbot, using asyncio.
     """
 
-    def __init__(self, state: GameState) -> None:
+    def __init__(self, state: GameState, elec: RobotControl) -> None:
         """
         Construct a new decision module object
         """
 
         # Game state object to store the game information
         self.state = state
+        self.elec = elec
         self.heuristic = Heuristic(state)
         self.target = TargetSelector(state)
     
@@ -58,7 +58,7 @@ class DecisionModule:
             return self.target.location
         
         except Exception as e:
-            print(f"Error in finding closest pellet: {e}")
+            print(f": {e}")
             return self._get_away_from_ghosts_when_cant_find_pellets()
 
     def _is_pellet_safe(self, pellet: Location) -> bool:
@@ -214,7 +214,7 @@ class DecisionModule:
             ):
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
                 if shouldRunElec:
-                    motor_fwd("X")
+                    self.elec.move_robot("X")
                 continue
             self.state.lock()
 
@@ -237,7 +237,7 @@ class DecisionModule:
             elec_move = direction_to_elec_move(next_move)
 
             if shouldRunElec:
-                move_robot(elec_move)
+                self.elec.move_robot(elec_move)
             else:
                 self.state.queueAction(4, next_move)
 
