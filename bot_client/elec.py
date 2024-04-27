@@ -108,15 +108,15 @@ class RobotControl:
         if rotate > 0:
             # print("Rotating CW")
             self.motor.set_PWM_dutycycle(ESC1_M1, 150)
-            self.motor.set_PWM_dutycycle(ESC1_M2, 50 * self.rotate_speed + 150)
+            self.motor.set_PWM_dutycycle(ESC1_M2, 157)
             self.motor.set_PWM_dutycycle(ESC2_M1, 150)
-            self.motor.set_PWM_dutycycle(ESC2_M2, 50 * self.rotate_speed + 150)
+            self.motor.set_PWM_dutycycle(ESC2_M2, 143)
         else:
             # print("Rotating CCW")
             self.motor.set_PWM_dutycycle(ESC1_M1, 150)
-            self.motor.set_PWM_dutycycle(ESC1_M2, -50 * self.rotate_speed + 150)
+            self.motor.set_PWM_dutycycle(ESC1_M2, 143)
             self.motor.set_PWM_dutycycle(ESC2_M1, 150)
-            self.motor.set_PWM_dutycycle(ESC2_M2, -50 * self.rotate_speed + 150)
+            self.motor.set_PWM_dutycycle(ESC2_M2, 157)
 
     def get_filtered_imu(self):
         new_value = self.imu.get_bearing_raw()
@@ -151,7 +151,8 @@ class RobotControl:
         #     self.motor_fwd("X")
         elif not self.check_orientation():
             self.motor_fwd(self.get_safe_direction(direction))
-        
+        else:
+            self.motor_fwd("X")
 
     def set_orientation(self):
         self.imu.set_declination(14.11)
@@ -159,7 +160,7 @@ class RobotControl:
 
     def check_orientation(self):
         diff = self.target_orientation - self.get_filtered_imu()
-        if abs(diff) > 0.5 * self.target_orientation:
+        if abs(diff) > 0.5:
             self.motor_spin(diff)
             return True
         else:
@@ -172,15 +173,19 @@ class RobotControl:
         side_distances = {}
         # Compute side distances only for perpendicular directions
         if direction in ["N", "S"]:
-            side_distances = {"E": self.get_free_space("E"), "W": self.get_free_space("W")}
+            side_distances = {
+                "E": self.get_free_space("E"),
+                "W": self.get_free_space("W"),
+            }
         elif direction in ["E", "W"]:
-            side_distances = {"N": self.get_free_space("N"), "S": self.get_free_space("S")}
+            side_distances = {
+                "N": self.get_free_space("N"),
+                "S": self.get_free_space("S"),
+            }
         # If any of the distances is less than 50, we will move in opposite direction
         # we will loop through all of the distances and check if any of them is less than 50, except the prev_direction
         for _direction, distance in side_distances.items():
-            if (
-                distance < self.side_safe_distance
-            ):
+            if distance < self.side_safe_distance:
                 return OPPOSITE_DIRECTIONS[_direction]
 
         return "X"
@@ -193,10 +198,10 @@ class RobotControl:
             #     # if the game state is paused we will stop the motors
             #     self.motor_fwd("X")
             # else:
-                # I need to lock the motors here
+            # I need to lock the motors here
             # self.check_orientation()
             continue
-    
+
     def motor_cleanup(self):
         print("stopping howe")
         self.motor_fwd("X")
