@@ -18,7 +18,6 @@ from gameState import GameState
 from decisionModule import DecisionModule
 
 # Elec code for controlling Robot
-from elec import RobotControl
 
 # Server messages
 from serverMessage import *
@@ -34,8 +33,8 @@ from terminalColors import *
 import sys
 
 shouldRunElec = "-elec" in sys.argv
-
 if shouldRunElec:
+    from elec import RobotControl
     from motor_control import set_orientation
 
 
@@ -81,7 +80,6 @@ class PacbotClient:
 
         # Decision module (policy) to make high-level decisions
         self.decisionModule: DecisionModule = DecisionModule(self.state, self.elec)
-
 
     async def run(self) -> None:
         """

@@ -15,8 +15,6 @@ shouldRunElec = "-elec" in sys.argv
 showPrintStatements = "-debug" in sys.argv
 
 
-GRID_WIDTH = 27
-GRID_HEIGHT = 31
 DISTANCE_THRESHOLD = 5
 
 ALL_DIRECTIONS = [
@@ -27,6 +25,7 @@ ALL_DIRECTIONS = [
 ]
 
 SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
+
 
 class DecisionModule:
     """
@@ -44,19 +43,22 @@ class DecisionModule:
         self.elec = elec
         self.heuristic = Heuristic(state)
         self.target = TargetSelector(state)
-    
+        self.is_heap_reset_by_level = [False] * 5
+
     # TODO: Consider chase vs scatter mode.
     def _get_target(self) -> Location:
 
         try:
             self.target.location = self.target.decide_target_location()
             # if None - go for the closest pellet.
-            if self.target.location is None or not self._is_pellet_safe(self.target.location):
+            if self.target.location is None or not self._is_pellet_safe(
+                self.target.location
+            ):
 
                 self.target.location = self._find_closest_safe_pellet()
 
             return self.target.location
-        
+
         except Exception as e:
             print(f": {e}")
             return self._get_away_from_ghosts_when_cant_find_pellets()
@@ -74,11 +76,9 @@ class DecisionModule:
 
     def are_pellets_in_core(self) -> bool:
         return any(
-            self.state.pelletAt(x, y)
-            for x in range(5, 23)
-            for y in range(5, 23)
+            self.state.pelletAt(x, y) for x in range(5, 23) for y in range(5, 23)
         )
-    
+
     def _find_closest_safe_pellet(self) -> Location:
         """
         Find the closest pellet to the current location of Pacman
@@ -86,17 +86,22 @@ class DecisionModule:
 
         If no pellets are found, it tries to run away from all ghosts
         """
-        low, high_x, high_y = 0, GRID_WIDTH, GRID_HEIGHT
-        if self.state.gameMode == GameModes.SCATTER and self.are_pellets_in_core() is True:
+        low, high_x, high_y = 1, 29, 26
+        if (
+            self.state.gameMode == GameModes.SCATTER
+            and self.are_pellets_in_core() is True
+        ):
             low = 5
             high_x = 23
             high_y = 23
 
         safe_pellets = [
-        (x, y)
-        for x in range(low, high_x)
-        for y in range(low, high_y)
-        if self.state.pelletAt(x, y) and self._is_pellet_safe((x, y)) and (x, y) not in SUPER_PELLET_POSITIONS
+            (x, y)
+            for x in range(low, high_x + 1)
+            for y in range(low, high_y + 1)
+            if self.state.pelletAt(x, y)
+            and self._is_pellet_safe((x, y))
+            and (x, y) not in SUPER_PELLET_POSITIONS
         ]
 
         try:
@@ -112,16 +117,18 @@ class DecisionModule:
         except Exception as e:
             print(f"Error in _find_closest_safe_pellet: {e}")
             return self._get_away_from_ghosts_when_cant_find_pellets()
-        
+
     def _get_away_from_ghosts_when_cant_find_pellets(self):
         print("No pellets found, running away from ghosts")
         try:
             ghost_plans = [
-                next_move_in_direction(g.location, g.guessPlan()) for g in self.state.ghosts
+                next_move_in_direction(g.location, g.guessPlan())
+                for g in self.state.ghosts
             ]
 
             all_possible_moves = map(
-                lambda d: next_move_in_direction(self.state.pacmanLoc, d), ALL_DIRECTIONS
+                lambda d: next_move_in_direction(self.state.pacmanLoc, d),
+                ALL_DIRECTIONS,
             )
             # Remove any moves that hit a wall or a ghost is planning to move to
             valid_moves = filter(
@@ -137,7 +144,9 @@ class DecisionModule:
             normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
             best_move = max(
                 valid_moves,
-                key=lambda move: min(move.distance_to(g.location) for g in normal_ghosts),
+                key=lambda move: min(
+                    move.distance_to(g.location) for g in normal_ghosts
+                ),
             )
 
             return best_move
@@ -166,6 +175,7 @@ class DecisionModule:
         head.g = 0
         head.h = self.heuristic.get_overall_heuristic(start, target)
         head.f = head.h
+
         heapq.heappush(open_list, head)
 
         while open_list:

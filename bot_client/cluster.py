@@ -15,6 +15,8 @@ class Cluster:
         self.x_swings, self.y_swings = int(GRID_WIDTH / self.num_clusters), int(
             GRID_HEIGHT / self.num_clusters
         )
+        self.x_swings += 1
+        self.y_swings -= 1
 
     def update_magnitude(self, gs: GameState):
         self.magnitude = 0
