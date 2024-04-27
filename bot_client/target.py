@@ -117,16 +117,13 @@ class TargetSelector:
         Get the closest super pellet to the current location of Pacman
         """
         try:
-            x = 0
-            y = 0
-
             available_super_pellets = self.get_available_super_pellets()
 
             closest_super_pellet = min(
                 available_super_pellets,
                 key=lambda point: self.state.pacmanLoc.distance_to(point),
             )
-            
+
             return closest_super_pellet
 
         except Exception as e:
