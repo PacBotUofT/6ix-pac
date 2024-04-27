@@ -94,7 +94,7 @@ class DecisionModule:
             for x in x_range:
                 if num_jumps_left and x >= x_range_skip_min and x <= x_range_skip_max:
                     x += x_jump
-                    if x > :
+                    if x > GRID_WIDTH:
                         continue
                 min_dist_from_ghost = min(
                     abs(g.location.row - x) + abs(g.location.col - y) for g in normal_ghosts
