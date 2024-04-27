@@ -35,7 +35,6 @@ import sys
 shouldRunElec = "-elec" in sys.argv
 if shouldRunElec:
     from elec import RobotControl
-    from motor_control import set_orientation
 
 
 # Get the connect URL from the config.json file
@@ -91,7 +90,7 @@ class PacbotClient:
 
         try:  # Try receiving messages indefinitely
             if shouldRunElec:
-                set_orientation()
+                self.elec.set_orientation()
 
             if self._socketOpen:
                 await asyncio.gather(

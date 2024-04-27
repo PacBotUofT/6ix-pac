@@ -42,7 +42,7 @@ class RobotControl:
         self.filtered_value = None
 
         self.DIR_to_TOF = {"N": 0, "S": 1, "E": 2, "W": 3}
-        self.speed = 0.1
+        self.speed = 0.2
         self.rotate_speed = 0.1
 
         self.init_pigpio()
@@ -104,19 +104,19 @@ class RobotControl:
             self.motor.set_PWM_dutycycle(ESC2_M1, 0)
             self.motor.set_PWM_dutycycle(ESC2_M2, 0)
 
-    def motor_spin(self, rotate):
-        if rotate > 0:
+    def motor_spin(self, rotate, speed):
+        if rotate < 0:
             # print("Rotating CW")
             self.motor.set_PWM_dutycycle(ESC1_M1, 150)
-            self.motor.set_PWM_dutycycle(ESC1_M2, 157)
+            self.motor.set_PWM_dutycycle(ESC1_M2, 50*speed + 150)
             self.motor.set_PWM_dutycycle(ESC2_M1, 150)
-            self.motor.set_PWM_dutycycle(ESC2_M2, 143)
+            self.motor.set_PWM_dutycycle(ESC2_M2, -50*speed + 150)
         else:
             # print("Rotating CCW")
             self.motor.set_PWM_dutycycle(ESC1_M1, 150)
-            self.motor.set_PWM_dutycycle(ESC1_M2, 143)
+            self.motor.set_PWM_dutycycle(ESC1_M2, -50*speed + 150)
             self.motor.set_PWM_dutycycle(ESC2_M1, 150)
-            self.motor.set_PWM_dutycycle(ESC2_M2, 157)
+            self.motor.set_PWM_dutycycle(ESC2_M2, 50*speed + 150)
 
     def get_filtered_imu(self):
         new_value = self.imu.get_bearing_raw()
@@ -145,26 +145,23 @@ class RobotControl:
     def move_robot(self, direction):
         if direction == "X":
             self.motor_fwd("X")
-        # elif self.get_free_space(direction) > self.safe_distance:
-        #     self.motor_fwd(direction)
-        # else:
-        #     self.motor_fwd("X")
-        elif not self.check_orientation():
-            self.motor_fwd(self.get_safe_direction(direction))
-        else:
-            self.motor_fwd("X")
+        elif self.check_orientation():
+            self.motor_fwd(direction)
+        
+        
 
     def set_orientation(self):
         self.imu.set_declination(14.11)
-        self.target_orientation = self.imu.get_bearing_raw()
+        self.target_orientation = self.get_filtered_imu()
 
     def check_orientation(self):
         diff = self.target_orientation - self.get_filtered_imu()
+        print(diff)
         if abs(diff) > 0.5:
-            self.motor_spin(diff)
-            return True
-        else:
+            self.motor_spin(diff, 7/50)
+            print("spinning robot")
             return False
+        return True
 
     def check_side_distance(self, direction):
         # Here we will look at the side distances and decide if we need to move away from the wall
