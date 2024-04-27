@@ -8,10 +8,10 @@ import pigpio
 
 
 # Define GPIO pins
-ESC1_M1 = 21
-ESC1_M2 = 20
-ESC2_M1 = 19
-ESC2_M2 = 26
+ESC1_M1 = 19
+ESC1_M2 = 26
+ESC2_M1 = 20
+ESC2_M2 = 21
 
 
 VL53L0X_REG_SYSTEM_MODE_GPIO1 = 0x11
@@ -83,7 +83,6 @@ class RobotControl:
         time.sleep(0.1)
 
     def motor_fwd(self, direction):
-        # print(f"Moving {direction} at {self.speed} speed")
         if direction == "N":
             self.motor.set_PWM_dutycycle(ESC2_M1, 50 * self.speed + 150)
             self.motor.set_PWM_dutycycle(ESC2_M2, 150)
@@ -196,7 +195,9 @@ class RobotControl:
             # we do an if statement to see if the game state is paused or not
             if state.gameMode == 0:
                 # if the game state is paused we will stop the motors
-                self.motor_fwd("X")
+                # self.motor_fwd("X")
+                # print("hi")
+                continue
             else:
                 # I need to lock the motors here
                 self.check_orientation()
