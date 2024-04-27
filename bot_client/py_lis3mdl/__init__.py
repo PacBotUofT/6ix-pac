@@ -12,46 +12,50 @@ import time
 import smbus2
 
 DFLT_BUS = 1
-DFLT_ADDRESS = 0x1e
+DFLT_ADDRESS = 0x1E
 
-REG_XOUT_LSB = 0x28     # Output Data Registers for magnetic sensor.
+REG_XOUT_LSB = 0x28  # Output Data Registers for magnetic sensor.
 REG_XOUT_MSB = 0x29
 REG_YOUT_LSB = 0x2A
 REG_YOUT_MSB = 0x2B
 REG_ZOUT_LSB = 0x2C
 REG_ZOUT_MSB = 0x2D
-REG_STATUS_1 = 0x27     # Status Register.
-REG_TOUT_LSB = 0x2E     # Output Data Registers for temperature.
+REG_STATUS_1 = 0x27  # Status Register.
+REG_TOUT_LSB = 0x2E  # Output Data Registers for temperature.
 REG_TOUT_MSB = 0x2F
-REG_CONTROL_1 = 0x20    # Control Register #1.
-REG_CONTROL_2 = 0x21    # Control Register #2.
-REG_CONTROL_3 = 0x22    # Control Register #3.
-REG_RST_PERIOD = 0x0b   # SET/RESET Period Register.
-REG_CHIP_ID = 0x0F      # Chip ID register.
+REG_CONTROL_1 = 0x20  # Control Register #1.
+REG_CONTROL_2 = 0x21  # Control Register #2.
+REG_CONTROL_3 = 0x22  # Control Register #3.
+REG_RST_PERIOD = 0x0B  # SET/RESET Period Register.
+REG_CHIP_ID = 0x0F  # Chip ID register.
 
 REG_REBOOT = 0x08
 
 # Flags for Status Register #1.
 STAT_DRDY = 0b00001111  # Data Ready.
-STAT_OVL = 0b11110000   # Overflow flag.
+STAT_OVL = 0b11110000  # Overflow flag.
 
 # Flags for Control Register 1.
-ODR_10HZ = 0b00010000   # Output Data Rate Hz.
+ODR_10HZ = 0b00010000  # Output Data Rate Hz.
 ODR_20HZ = 0b00010100
 ODR_40HZ = 0b00011000
 ODR_80HZ = 0b00011100
-LO_PWR = 0b00000000     # Operating mode
-MED_PWR = 0b00100000     
+LO_PWR = 0b00000000  # Operating mode
+MED_PWR = 0b00100000
 HI_PWR = 0b01000000
+
 
 class LIS3MDL(object):
     """Interface for the LIS3MDL 3-Axis Magnetic Sensor."""
-    def __init__(self,
-                 i2c_bus=DFLT_BUS,
-                 address=DFLT_ADDRESS,
-                 output_data_rate=ODR_80HZ,
-                 operating_mode=LO_PWR,
-                 fast_ODR=1):
+
+    def __init__(
+        self,
+        i2c_bus=DFLT_BUS,
+        address=DFLT_ADDRESS,
+        output_data_rate=ODR_80HZ,
+        operating_mode=LO_PWR,
+        fast_ODR=1,
+    ):
 
         self.address = address
         self.bus = smbus2.SMBus(i2c_bus)
@@ -59,18 +63,20 @@ class LIS3MDL(object):
         self.operating_mode = operating_mode
         self.fast_ODR = fast_ODR
         self._declination = -10.10
-        self._calibration = [[1.419921036152277, -0.029949764313015315, -659.2571999858343],
-                             [-0.029949764313015315, 1.0021360882289305, 1390.9391316004956],
-                             [0.0, 0.0, 1.0]]
+        self._calibration = [
+            [1.419921036152277, -0.029949764313015315, -659.2571999858343],
+            [-0.029949764313015315, 1.0021360882289305, 1390.9391316004956],
+            [0.0, 0.0, 1.0],
+        ]
         chip_id = self._read_byte(REG_CHIP_ID)
-        if chip_id != 0x3d:
+        if chip_id != 0x3D:
             msg = "Chip ID returned 0x%x instead of 0x3d; is the wrong chip?"
             logging.warning(msg, chip_id)
-        self._write_byte(REG_CONTROL_1, operating_mode | output_data_rate | fast_ODR) 
+        self._write_byte(REG_CONTROL_1, operating_mode | output_data_rate | fast_ODR)
 
     def __del__(self):
         self._write_byte(REG_CONTROL_2, REG_REBOOT)
-    
+
     def mode_continuous(self):
         self._write_byte(REG_CONTROL_3, 0x00)  # Set operation mode.
 
@@ -104,7 +110,7 @@ class LIS3MDL(object):
             status = self._read_byte(REG_STATUS_1)
             if status & STAT_OVL:
                 # Some values have reached an overflow.
-                msg = ("Magnetic sensor overflow.")
+                msg = "Magnetic sensor overflow."
                 logging.warning(msg)
             if status & STAT_DRDY:
                 # Data is ready to read.
@@ -172,11 +178,11 @@ class LIS3MDL(object):
         try:
             d = float(value)
             if d < -180.0 or d > 180.0:
-                logging.error(u'Declination must be >= -180 and <= 180.')
+                logging.error("Declination must be >= -180 and <= 180.")
             else:
                 self._declination = d
         except:
-            logging.error(u'Declination must be a float value.')
+            logging.error("Declination must be a float value.")
 
     def get_declination(self):
         """Return the current set value of magnetic declination."""
@@ -191,16 +197,20 @@ class LIS3MDL(object):
                     c[i][j] = float(value[i][j])
             self._calibration = c
         except:
-            logging.error(u'Calibration must be a 3x3 float matrix.')
+            logging.error("Calibration must be a 3x3 float matrix.")
 
     def get_calibration(self):
         """Return the current set value of the calibration matrix."""
         return self._calibration
 
-    declination = property(fget=get_declination,
-                           fset=set_declination,
-                           doc=u'Magnetic declination to adjust bearing.')
+    declination = property(
+        fget=get_declination,
+        fset=set_declination,
+        doc="Magnetic declination to adjust bearing.",
+    )
 
-    calibration = property(fget=get_calibration,
-                           fset=set_calibration,
-                           doc=u'Transformation matrix to adjust (x, y) magnetic vector.')
+    calibration = property(
+        fget=get_calibration,
+        fset=set_calibration,
+        doc="Transformation matrix to adjust (x, y) magnetic vector.",
+    )

@@ -192,7 +192,6 @@ class DecisionModule:
                 if shouldRunElec:
                     motor_fwd("X")
                 continue
-
             self.state.lock()
 
             if measure_time_enabled:

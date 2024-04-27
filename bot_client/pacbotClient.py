@@ -17,6 +17,9 @@ from gameState import GameState
 # Decision module
 from decisionModule import DecisionModule
 
+# Elec code for controlling Robot
+from elec import RobotControl
+
 # Server messages
 from serverMessage import *
 
@@ -70,16 +73,12 @@ class PacbotClient:
         # Decision module (policy) to make high-level decisions
         self.decisionModule: DecisionModule = DecisionModule(self.state)
 
-        # Test code to test second process
-        self.second_process = multiprocessing.Process(
-            target=self.test_funtion_for_second_process
+        # Elec code for controlling Robot
+        self.elec = RobotControl()
+        self.elec_process = multiprocessing.Process(
+            target=self.elec.sensor_check, args=(self.state,)
         )
-        self.second_process.start()
-
-    def test_funtion_for_second_process(self):
-        while True:
-            print("This is a test function for the second process")
-            time.sleep(1)
+        self.elec_process.start()
 
     async def run(self) -> None:
         """
