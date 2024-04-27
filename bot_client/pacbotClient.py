@@ -90,14 +90,16 @@ class PacbotClient:
         await self.connect()
 
         try:  # Try receiving messages indefinitely
-            # if shouldRunElec:
-            #     set_orientation()
+            if shouldRunElec:
+                set_orientation()
 
             if self._socketOpen:
                 await asyncio.gather(
                     self.receiveLoop(), self.decisionModule.decisionLoop()
-                )
-        finally:  # Disconnect once the connection is over
+                )            
+        finally:  
+            # Disconnect once the connection is over
+            self.elec.motor_cleanup()
             await self.disconnect()
 
     async def connect(self) -> None:

@@ -32,7 +32,7 @@ class RobotControl:
         self.TOF = adafruit_vl53l0x.VL53L0X(self.i2c)
         self.min_distance = 20
         self.safe_distance = 100
-        self.side_safe_distance = 20
+        self.side_safe_distance = 30
 
         # Init IMU Sensor
         self.imu = py_lis3mdl.LIS3MDL()
@@ -145,10 +145,12 @@ class RobotControl:
     def move_robot(self, direction):
         if direction == "X":
             self.motor_fwd("X")
-        elif self.get_free_space(direction) > self.safe_distance:
-            self.motor_fwd(direction)
-        else:
-            self.motor_fwd("X")
+        # elif self.get_free_space(direction) > self.safe_distance:
+        #     self.motor_fwd(direction)
+        # else:
+        #     self.motor_fwd("X")
+        elif not self.check_orientation():
+            self.motor_fwd(self.get_safe_direction(direction))
         
 
     def set_orientation(self):
@@ -159,6 +161,9 @@ class RobotControl:
         diff = self.target_orientation - self.get_filtered_imu()
         if abs(diff) > 0.5 * self.target_orientation:
             self.motor_spin(diff)
+            return True
+        else:
+            return False
 
     def check_side_distance(self, direction):
         # Here we will look at the side distances and decide if we need to move away from the wall
@@ -181,12 +186,6 @@ class RobotControl:
         return "X"
 
     def imu_check(self, state):
-        try:
-            # first we have to set the orientation of the IMU
-            self.set_orientation()
-        except Exception as e:
-            print(f"Error in setting orientation: {e}")
-
         # Now we will enter a forever loop to continously check for imu+tof
         while True:
             # we do an if statement to see if the game state is paused or not
@@ -197,3 +196,8 @@ class RobotControl:
                 # I need to lock the motors here
             # self.check_orientation()
             continue
+    
+    def motor_cleanup(self):
+        print("stopping howe")
+        self.motor_fwd("X")
+        self.motor.stop()
