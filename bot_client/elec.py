@@ -44,7 +44,7 @@ class RobotControl:
         self.imu.mode_continuous()
         self.target_orientation = 0
         self.alpha = 0.9
-        self.filter_value = None
+        self.filtered_value = None
 
         self.DIR_to_TOF = {"N": 0, "S": 1, "E": 2, "W": 3}
         self.speed = 0.2
@@ -151,8 +151,9 @@ class RobotControl:
     def move_robot(self, direction):
         if direction == "X":
             self.motor_fwd("X")
-        else:
-            self.motor_fwd(self.get_safe_direction(direction))
+        elif self.get_free_space(direction) > self.safe_distance:
+            return direction            
+        # self.motor_fwd(self.get_safe_direction(direction))
 
     def set_orientation(self):
         self.imu.set_declination(14.11)
@@ -193,11 +194,10 @@ class RobotControl:
         # Now we will enter a forever loop to continously check for imu+tof
         while True:
             # we do an if statement to see if the game state is paused or not
-            if state.gameMode == 0:
-                # if the game state is paused we will stop the motors
-                # self.motor_fwd("X")
-                # print("hi")
-                continue
-            else:
+            # if state.gameMode == 0:
+            #     # if the game state is paused we will stop the motors
+            #     self.motor_fwd("X")
+            # else:
                 # I need to lock the motors here
-                self.check_orientation()
+            # self.check_orientation()
+            continue
