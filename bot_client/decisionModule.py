@@ -14,6 +14,8 @@ measure_time_enabled = "-measure-time" in sys.argv
 shouldRunElec = "-elec" in sys.argv
 showPrintStatements = "-debug" in sys.argv
 
+GRID_WIDTH = 27
+GRID_HEIGHT = 31
 
 DISTANCE_THRESHOLD = 5
 
@@ -92,7 +94,7 @@ class DecisionModule:
             for x in x_range:
                 if num_jumps_left and x >= x_range_skip_min and x <= x_range_skip_max:
                     x += x_jump
-                    if x > GRID_WIDTH:
+                    if x > :
                         continue
                 min_dist_from_ghost = min(
                     abs(g.location.row - x) + abs(g.location.col - y) for g in normal_ghosts
