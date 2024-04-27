@@ -5,7 +5,7 @@ DISTANCE_THRESHOLD = 5
 
 # This probably belongs in a constants file
 NUM_CLUSTERS = 4
-CLUSTER_STARTING_COORDINATES = [[7, 8], [7, 23], [20, 8], [20, 23]]
+CLUSTER_STARTING_COORDINATES = [[7, 8], [7, 20], [20, 8], [20, 20]]
 
 
 class Heuristic:
