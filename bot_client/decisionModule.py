@@ -223,19 +223,19 @@ class DecisionModule:
             if self.state.gameMode == GameModes.PAUSED.value:
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
                 if shouldRunElec:
-                    self.elec.motor_fwd("X")
+                    self.elec.move_robot("X")
                 continue
             self.state.lock()
 
             if self.state.currLives == 3 and left_count > 0:
                 left_count -= 1
-                self.elec.motor_fwd("W")
+                self.elec.move_robot("W")
                 self.state.unlock()
                 await asyncio.sleep(0.01)
                 continue
             elif self.state.currLives == 2 and count > 0:
                 count -= 1
-                self.elec.motor_fwd("E")
+                self.elec.move_robot("E")
                 self.state.unlock()
                 await asyncio.sleep(0.01)
                 continue
@@ -259,7 +259,7 @@ class DecisionModule:
             elec_move = direction_to_elec_move(next_move)
 
             if shouldRunElec:
-                self.elec.motor_fwd(elec_move)
+                self.elec.move_robot(elec_move)
             else:
                 self.state.queueAction(4, next_move)
 

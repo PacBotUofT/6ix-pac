@@ -111,7 +111,7 @@ class LIS3MDL(object):
             if status & STAT_OVL:
                 # Some values have reached an overflow.
                 msg = "Magnetic sensor overflow."
-                logging.warning(msg)
+                # logging.warning(msg)
             if status & STAT_DRDY:
                 # Data is ready to read.
                 x = self._read_word_2c(REG_XOUT_LSB)
