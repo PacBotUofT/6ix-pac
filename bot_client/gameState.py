@@ -674,6 +674,13 @@ class GameState:
             and (col == self.fruitLoc.col)
         )
 
+    def bit_count(num):
+        count = 0
+        while num:
+            count += num & 1
+            num >>= 1
+        return count
+    
     def numPellets(self) -> int:
         """
         Helper function to compute how many pellets are left in the maze
