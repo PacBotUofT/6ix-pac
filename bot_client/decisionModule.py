@@ -245,8 +245,9 @@ class DecisionModule:
 
                 if self.same_move_counter >= 4:
                     self.same_move_counter = 2
-                    self.elec.motor_spin()
-                    time.sleep(0.5)
+                    self.elec.motor_spin(-1, 0.25)
+                    time.sleep(0.3)
+                    self.elec.set_orientation()
             else:
                 self.same_move_counter = 0
                 self.previous_location = self.state.pacmanLoc
