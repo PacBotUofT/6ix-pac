@@ -33,7 +33,9 @@ from terminalColors import *
 
 import sys
 
-if "-elec" in sys.argv:
+shouldRunElec = "-elec" in sys.argv
+
+if shouldRunElec:
     from motor_control import set_orientation
 
 
@@ -89,7 +91,7 @@ class PacbotClient:
         await self.connect()
 
         try:  # Try receiving messages indefinitely
-            if "-elec" in sys.argv:
+            if shouldRunElec:
                 set_orientation()
 
             if self._socketOpen:
