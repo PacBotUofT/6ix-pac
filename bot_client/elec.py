@@ -180,7 +180,7 @@ class RobotControl:
             if (
                 distance < self.side_safe_distance
             ):
-                return OPPOSITE_DIRECTIONS[direction]
+                return OPPOSITE_DIRECTIONS[_direction]
 
         return "X"
 
