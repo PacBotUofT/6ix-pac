@@ -217,15 +217,20 @@ class DecisionModule:
         return None
 
     async def decisionLoop(self) -> None:
+
         while self.state.isConnected():
-            if (
-                 self.state.gameMode == GameModes.PAUSED.value
-            ):
+            if self.state.gameMode == GameModes.PAUSED.value:
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
                 if shouldRunElec:
                     self.elec.move_robot("X")
                 continue
             self.state.lock()
+
+            if self.state.currScore < 50:
+                self.elec.move_robot("W")
+                self.state.unlock()
+                await asyncio.sleep(0.01)
+                continue
 
             if measure_time_enabled:
                 start_time = time.time()  # Start timer

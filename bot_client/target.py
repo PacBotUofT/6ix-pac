@@ -36,8 +36,9 @@ class TargetSelector:
         Decide the target location for the pacman
         """
         try:
+            num_pellets = self.state.numPellets()
             # if fruit is not available, for first stage sweep pellets
-            if self.state.numPellets() > 210 or self.state.numPellets() < 20:
+            if num_pellets > 210 or num_pellets < 25:
                 return None
             # if fruit is available: go for it - add is_fruit_av? -> if distance to it is less than fright steps.
             elif (

@@ -680,13 +680,13 @@ class GameState:
             count += num & 1
             num >>= 1
         return count
-    
+
     def numPellets(self) -> int:
         """
         Helper function to compute how many pellets are left in the maze
         """
 
-        return sum(bit_count(row_arr) for row_arr in self.pelletArr)
+        return sum(self.bit_count(row_arr) for row_arr in self.pelletArr)
 
     def collectFruit(self, row: int, col: int) -> None:
         """
