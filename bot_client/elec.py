@@ -167,19 +167,18 @@ class RobotControl:
     def check_side_distance(self, direction):
         # Here we will look at the side distances and decide if we need to move away from the wall
         # we will use prev_direction to check that
-        side_distances = {
-            "N": self.get_free_space("N"),
-            "S": self.get_free_space("S"),
-            "E": self.get_free_space("E"),
-            "W": self.get_free_space("W"),
-        }
+
+        side_distances = {}
+        # Compute side distances only for perpendicular directions
+        if direction in ["N", "S"]:
+            side_distances = {"E": self.get_free_space("E"), "W": self.get_free_space("W")}
+        elif direction in ["E", "W"]:
+            side_distances = {"N": self.get_free_space("N"), "S": self.get_free_space("S")}
         # If any of the distances is less than 50, we will move in opposite direction
         # we will loop through all of the distances and check if any of them is less than 50, except the prev_direction
         for _direction, distance in side_distances.items():
             if (
                 distance < self.side_safe_distance
-                and _direction != direction
-                and _direction != OPPOSITE_DIRECTIONS[direction]
             ):
                 return OPPOSITE_DIRECTIONS[direction]
 
