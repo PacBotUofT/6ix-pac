@@ -11,8 +11,6 @@ FRUIT_COL = 13
 
 
 SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
-HIDING_POSITIONS:       List[Tuple[int, int]] = [(1, 1), (1, 26), (20, 1), (20, 26), (23, 13), (23, 24)]
-
 
 class TargetSelector:
     def __init__(self, state: GameState) -> None:
@@ -23,17 +21,8 @@ class TargetSelector:
         # Game state object to store the game information
         self.location = None
         self.super_pellets = self.init_super_pellets()
-        self.hiding_spots = self.init_hiding_spots()
         self.frightened_ghosts = None
         self.normal_ghosts = None
-
-    def init_hiding_spots(self) -> List[Location]:
-        hiding_spots: List[Location] = []
-        for iterator in HIDING_POSITIONS:
-            loc = Location(self.state)
-            loc.update((iterator[0] << 8) | iterator[1])
-            hiding_spots.append(loc)
-        return hiding_spots
 
     def init_super_pellets(self) -> List[Location]:
         super_pellets: List[Location] = []
@@ -131,20 +120,13 @@ class TargetSelector:
             x = 0
             y = 0
 
-            # IGNORE FOR NOW
-            # if any ghost is within 4 units go for nearest super pellet.
-            # if any(self.state.pacmanLoc.distance_to(g.location) < 4 for g in self.state.ghosts):
-
             available_super_pellets = self.get_available_super_pellets()
 
             closest_super_pellet = min(
                 available_super_pellets,
                 key=lambda point: self.state.pacmanLoc.distance_to(point),
             )
-            # IGNORE FOR NOW
-            # else go for the nearest hiding spot.
-            # else:
-            #     x, y = min(self.hiding_spots, key=lambda point: self.state.pacmanLoc.distance_to(point))
+            
             return closest_super_pellet
 
         except Exception as e:
