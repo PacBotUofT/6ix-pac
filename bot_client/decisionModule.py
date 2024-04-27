@@ -1,5 +1,6 @@
 import asyncio
 import heapq
+import random
 from typing import List, Tuple
 from algo import Node
 from heuristic import Heuristic
@@ -216,9 +217,10 @@ class DecisionModule:
 
         return None
 
+    def get_random_move(self):
+        return random.choice(ALL_DIRECTIONS)
+
     async def decisionLoop(self) -> None:
-        left_count = 5
-        count = 5
         while self.state.isConnected():
             if self.state.gameMode == GameModes.PAUSED.value:
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
@@ -227,35 +229,7 @@ class DecisionModule:
                 continue
             self.state.lock()
 
-            if self.state.currLives == 3 and left_count > 0:
-                left_count -= 1
-                self.elec.move_robot("W")
-                self.state.unlock()
-                await asyncio.sleep(0.01)
-                continue
-            elif self.state.currLives == 2 and count > 0:
-                count -= 1
-                self.elec.move_robot("E")
-                self.state.unlock()
-                await asyncio.sleep(0.01)
-                continue
-
-            if measure_time_enabled:
-                start_time = time.time()  # Start timer
-
-            next_move = self._get_next_move()
-
-            if showPrintStatements:
-                print(
-                    f"Current location: {self.state.pacmanLoc.row}, {self.state.pacmanLoc.col}"
-                )
-                print(f"Next move: {next_move}")
-
-            if measure_time_enabled:
-                end_time = time.time()  # End timer
-                with open("time_log.txt", "a") as file:
-                    file.write(f"{end_time-start_time}\n")
-
+            next_move = self.get_random_move()
             elec_move = direction_to_elec_move(next_move)
 
             if shouldRunElec:
