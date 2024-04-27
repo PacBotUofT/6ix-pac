@@ -8,10 +8,11 @@ import pigpio
 
 
 # Define GPIO pins
-ESC1_M1 = 19
-ESC1_M2 = 26
-ESC2_M1 = 20
-ESC2_M2 = 21
+ESC1_M1 = 21
+ESC1_M2 = 20
+ESC2_M1 = 26
+ESC2_M2 = 19
+
 
 
 VL53L0X_REG_SYSTEM_MODE_GPIO1 = 0x11
@@ -47,7 +48,7 @@ class RobotControl:
         self.filtered_value = None
 
         self.DIR_to_TOF = {"N": 0, "S": 1, "E": 2, "W": 3}
-        self.speed = 0.2
+        self.speed = 0.1
         self.rotate_speed = 0.1
 
         self.init_pigpio()

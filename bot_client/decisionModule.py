@@ -209,8 +209,7 @@ class DecisionModule:
     async def decisionLoop(self) -> None:
         while self.state.isConnected():
             if (
-                len(self.state.writeServerBuf) > 0
-                or self.state.gameMode == GameModes.PAUSED.value
+                 self.state.gameMode == GameModes.PAUSED.value
             ):
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
                 if shouldRunElec:
