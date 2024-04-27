@@ -42,7 +42,7 @@ class RobotControl:
         self.filtered_value = None
 
         self.DIR_to_TOF = {"N": 0, "S": 1, "E": 2, "W": 3}
-        self.speed = 0.1
+        self.speed = 0.2
         self.rotate_speed = 0.1
 
         self.init_pigpio()

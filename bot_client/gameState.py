@@ -674,7 +674,7 @@ class GameState:
             and (col == self.fruitLoc.col)
         )
 
-    def bit_count(num):
+    def bit_count(self, num):
         count = 0
         while num:
             count += num & 1

@@ -35,7 +35,6 @@ import sys
 shouldRunElec = "-elec" in sys.argv
 if shouldRunElec:
     from elec import RobotControl
-    from motor_control import set_orientation
 
 
 # Get the connect URL from the config.json file
