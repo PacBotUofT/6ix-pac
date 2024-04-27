@@ -8,10 +8,10 @@ import pigpio
 
 
 # Define GPIO pins
-ESC1_M1 = 19
-ESC1_M2 = 26
-ESC2_M1 = 20
-ESC2_M2 = 21
+ESC1_M1 = 21
+ESC1_M2 = 20
+ESC2_M1 = 19
+ESC2_M2 = 26
 
 
 VL53L0X_REG_SYSTEM_MODE_GPIO1 = 0x11
@@ -95,12 +95,12 @@ class RobotControl:
             self.motor.set_PWM_dutycycle(ESC1_M1, 0)
             self.motor.set_PWM_dutycycle(ESC1_M2, 0)
         elif direction == "E":
-            self.motor.set_PWM_dutycycle(ESC1_M1, 50 * self.speed + 150)
+            self.motor.set_PWM_dutycycle(ESC1_M1, -50 * self.speed + 150)
             self.motor.set_PWM_dutycycle(ESC1_M2, 150)
             self.motor.set_PWM_dutycycle(ESC2_M1, 0)
             self.motor.set_PWM_dutycycle(ESC2_M2, 0)
         elif direction == "W":
-            self.motor.set_PWM_dutycycle(ESC1_M1, -50 * self.speed + 150)
+            self.motor.set_PWM_dutycycle(ESC1_M1, 50 * self.speed + 150)
             self.motor.set_PWM_dutycycle(ESC1_M2, 150)
             self.motor.set_PWM_dutycycle(ESC2_M1, 0)
             self.motor.set_PWM_dutycycle(ESC2_M2, 0)
