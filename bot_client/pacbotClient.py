@@ -78,7 +78,7 @@ class PacbotClient:
         # Elec code for controlling Robot
         self.elec = RobotControl()
         self.elec_process = multiprocessing.Process(
-            target=self.elec.sensor_check, args=(self.state,)
+            target=self.elec.imu_check, args=(self.state,)
         )
         self.elec_process.start()
 

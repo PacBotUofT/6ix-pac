@@ -194,7 +194,7 @@ class RobotControl:
         # Now we will enter a forever loop to continously check for imu+tof
         while True:
             # we do an if statement to see if the game state is paused or not
-            if state.state.gameMode == 0:
+            if state.gameMode == 0:
                 # if the game state is paused we will stop the motors
                 self.motor_fwd("X")
             else:
