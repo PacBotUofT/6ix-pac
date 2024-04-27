@@ -3,6 +3,7 @@ import heapq
 from typing import List, Tuple
 from algo import Node
 from heuristic import Heuristic
+from target import TargetSelector
 from util import location_to_direction, direction_to_elec_move, next_move_in_direction
 from gameState import GameState, Directions, Location, GameModes
 import sys
@@ -15,7 +16,7 @@ showPrintStatements = "-debug" in sys.argv
 if shouldRunElec:
     from motor_control import move_robot, motor_fwd
 
-GRID_WIDTH = 31
+GRID_WIDTH = 27
 GRID_HEIGHT = 31
 DISTANCE_THRESHOLD = 5
 
@@ -27,7 +28,6 @@ ALL_DIRECTIONS = [
 ]
 
 SUPER_PELLET_POSITIONS: List[Tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
-
 
 class DecisionModule:
     """
@@ -43,18 +43,25 @@ class DecisionModule:
         # Game state object to store the game information
         self.state = state
         self.heuristic = Heuristic(state)
-
+        self.target = TargetSelector(state)
+    
     # TODO: Consider chase vs scatter mode.
     def _get_target(self) -> Location:
+
         try:
-            return self._find_closest_safe_pellet()
+            self.target.location = self.target.decide_target_location()
+            # if None - go for the closest pellet.
+            if self.target.location is None or not self._is_pellet_safe(self.target.location):
+
+                self.target.location = self._find_closest_safe_pellet()
+
+            return self.target.location
+        
         except Exception as e:
             print(f"Error in finding closest pellet: {e}")
-            return self.state.pacmanLoc
+            return self._get_away_from_ghosts_when_cant_find_pellets()
 
-    def _is_pellet_safe(
-        self, pellet: Location, distance_threshold=DISTANCE_THRESHOLD
-    ) -> bool:
+    def _is_pellet_safe(self, pellet: Location) -> bool:
         if type(pellet) is not Location:
             pelletLoc = Location(self.state)
             pelletLoc.update((pellet[0] << 8) | pellet[1])
@@ -62,9 +69,16 @@ class DecisionModule:
 
         normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
         return all(
-            pellet.distance_to(g.location) > distance_threshold for g in normal_ghosts
+            pellet.distance_to(g.location) > DISTANCE_THRESHOLD for g in normal_ghosts
         )
 
+    def are_pellets_in_core(self) -> bool:
+        return any(
+            self.state.pelletAt(x, y)
+            for x in range(5, 23)
+            for y in range(5, 23)
+        )
+    
     def _find_closest_safe_pellet(self) -> Location:
         """
         Find the closest pellet to the current location of Pacman
@@ -72,12 +86,17 @@ class DecisionModule:
 
         If no pellets are found, it tries to run away from all ghosts
         """
+        low, high_x, high_y = 0, GRID_WIDTH, GRID_HEIGHT
+        if self.state.gameMode == GameModes.SCATTER and self.are_pellets_in_core() is True:
+            low = 5
+            high_x = 23
+            high_y = 23
 
         safe_pellets = [
-            (x, y)
-            for x in range(GRID_WIDTH)
-            for y in range(GRID_HEIGHT)
-            if self.state.pelletAt(x, y) and self._is_pellet_safe((x, y))
+        (x, y)
+        for x in range(low, high_x)
+        for y in range(low, high_y)
+        if self.state.pelletAt(x, y) and self._is_pellet_safe((x, y)) and (x, y) not in SUPER_PELLET_POSITIONS
         ]
 
         try:
@@ -86,7 +105,6 @@ class DecisionModule:
                 key=lambda point: self.state.pacmanLoc.distance_to_overload(point)
                 - self.heuristic._cluster_heuristic(point),
             )
-
             closest_safe_pellet = Location(self.state)
             closest_safe_pellet.update((x << 8) | y)
             return closest_safe_pellet
@@ -94,39 +112,45 @@ class DecisionModule:
         except Exception as e:
             print(f"Error in _find_closest_safe_pellet: {e}")
             return self._get_away_from_ghosts_when_cant_find_pellets()
-
+        
     def _get_away_from_ghosts_when_cant_find_pellets(self):
         print("No pellets found, running away from ghosts")
-        ghost_plans = [
-            next_move_in_direction(g.location, g.guessPlan()) for g in self.state.ghosts
-        ]
+        try:
+            ghost_plans = [
+                next_move_in_direction(g.location, g.guessPlan()) for g in self.state.ghosts
+            ]
 
-        all_possible_moves = map(
-            lambda d: next_move_in_direction(self.state.pacmanLoc, d), ALL_DIRECTIONS
-        )
-        # Remove any moves that hit a wall or a ghost is planning to move to
-        valid_moves = filter(
-            lambda loc: not self.state.wallAt(loc.row, loc.col)
-            and loc not in ghost_plans,
-            all_possible_moves,
-        )
+            all_possible_moves = map(
+                lambda d: next_move_in_direction(self.state.pacmanLoc, d), ALL_DIRECTIONS
+            )
+            # Remove any moves that hit a wall or a ghost is planning to move to
+            valid_moves = filter(
+                lambda loc: not self.state.wallAt(loc.row, loc.col)
+                and loc not in ghost_plans,
+                all_possible_moves,
+            )
 
-        # If there are no possible moves, stay in the current location
-        if not valid_moves:
+            # If there are no possible moves, stay in the current location
+            if not valid_moves:
+                return self.state.pacmanLoc
+
+            normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
+            best_move = max(
+                valid_moves,
+                key=lambda move: min(move.distance_to(g.location) for g in normal_ghosts),
+            )
+
+            return best_move
+        except Exception as e:
+            print(f"Error in _get_away_from_ghosts_when_cant_find_pellets: {e}")
             return self.state.pacmanLoc
 
-        normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
-        best_move = max(
-            valid_moves,
-            key=lambda move: min(move.distance_to(g.location) for g in normal_ghosts),
-        )
-
-        return best_move
-
     def _get_next_move(self) -> Directions:
-        target = self._get_target()
+        target_location = self._get_target()
+        # need to insert the target logic here.
+
         start = self.state.pacmanLoc
-        path = self._algo(start, target)
+        path = self._algo(start, target_location)
         if path is not None and len(path) > 0:
             _move = path[0]
             move = location_to_direction(start, _move)
