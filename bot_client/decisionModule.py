@@ -14,8 +14,13 @@ measure_time_enabled = "-measure-time" in sys.argv
 shouldRunElec = "-elec" in sys.argv
 showPrintStatements = "-debug" in sys.argv
 
+GRID_WIDTH = 27
+GRID_HEIGHT = 31
 
 DISTANCE_THRESHOLD = 5
+
+CORE_PELLETS = [(x for x in range(5,24)), (y for y in range(5,24))]
+ALL_PELLETS = [(x for x in range(GRID_WIDTH+1)), (y for y in range(GRID_HEIGHT+1))]
 
 ALL_DIRECTIONS = [
     Directions.UP,
@@ -76,11 +81,47 @@ class DecisionModule:
             pellet.distance_to(g.location) > DISTANCE_THRESHOLD for g in normal_ghosts
         )
 
+    def _are_pellets_safe(self,core=False) -> list[tuple]:
+        x_range, y_range = CORE_PELLETS if core else ALL_PELLETS
+    
+        safe = []
+        normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
+        x_jump = 0
+        x_range_skip_min, x_range_skip_max = 0,0
+        num_jumps_left = 0
+
+        for y in y_range:
+            if num_jumps_left:
+                num_jumps_left -= 1
+            for x in x_range:
+                if num_jumps_left and x >= x_range_skip_min and x <= x_range_skip_max:
+                    x += x_jump
+                    if x > GRID_WIDTH:
+                        continue
+                min_dist_from_ghost = min(
+                    abs(g.location.row - x) + abs(g.location.col - y) for g in normal_ghosts
+                )
+                if min_dist_from_ghost > DISTANCE_THRESHOLD:
+                    if self.state.pelletAt(x,y) and (x,y) not in SUPER_PELLET_POSITIONS:
+                        safe.append(x,y)
+                    margin = min_dist_from_ghost - (DISTANCE_THRESHOLD + 1)
+                    x_jump = margin
+                    x_range_skip_min = x - margin
+                    x_range_skip_max = x + margin
+                    num_jumps_left = margin
+
+                    for i in range(margin):
+                        if self.state.pelletAt(x+i,y) and (x+i,y) not in SUPER_PELLET_POSITIONS:
+                            safe.append((x+i,y))
+        return safe
+
     def are_pellets_in_core(self) -> bool:
         return any(
-            self.state.pelletAt(x, y) for x in range(5, 23) for y in range(5, 23)
+            self.state.pelletAt(x, y)
+            for x in range(5, 23)
+            for y in range(5, 23)
         )
-
+    
     def _find_closest_safe_pellet(self) -> Location:
         """
         Find the closest pellet to the current location of Pacman
@@ -88,23 +129,10 @@ class DecisionModule:
 
         If no pellets are found, it tries to run away from all ghosts
         """
-        low, high_x, high_y = 1, 29, 26
-        if (
-            self.state.gameMode == GameModes.SCATTER
-            and self.are_pellets_in_core() is True
-        ):
-            low = 5
-            high_x = 23
-            high_y = 23
-
-        safe_pellets = [
-            (x, y)
-            for x in range(low, high_x + 1)
-            for y in range(low, high_y + 1)
-            if self.state.pelletAt(x, y)
-            and self._is_pellet_safe((x, y))
-            and (x, y) not in SUPER_PELLET_POSITIONS
-        ]
+        if self.state.gameMode == GameModes.SCATTER:
+            safe_pellets = self._are_pellets_safe(core=True)
+        else:
+            safe_pellets = self._are_pellets_safe()
 
         try:
             x, y = min(
