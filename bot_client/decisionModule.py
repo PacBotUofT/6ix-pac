@@ -243,11 +243,18 @@ class DecisionModule:
             if self.previous_location == self.state.pacmanLoc:
                 self.same_move_counter += 1
 
-                if self.same_move_counter >= 4:
+                if(self.same_move_counter >= 4):
+                    self.same_move_counter = 2
+                    # self.elec.motor_spin(-1, 0.25)
+                    time.sleep(0.3)
+                    # self.elec.set_orientation()
+
+                if shouldRunElec and self.same_move_counter >= 4:
                     self.same_move_counter = 2
                     self.elec.motor_spin(-1, 0.25)
                     time.sleep(0.3)
                     self.elec.set_orientation()
+        
             else:
                 self.same_move_counter = 0
                 self.previous_location = self.state.pacmanLoc
@@ -266,7 +273,9 @@ class DecisionModule:
             next_move = (
                 self.hc_move if self.hc_move is not None else self._get_next_move()
             )
-            elec_move = direction_to_elec_move(next_move)
+
+            if shouldRunElec:
+                elec_move = direction_to_elec_move(next_move)
 
             if shouldRunElec:
                 self.elec.move_robot(elec_move)
