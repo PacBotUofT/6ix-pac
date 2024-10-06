@@ -8,12 +8,14 @@ from util import location_to_direction, direction_to_elec_move, next_move_in_dir
 from gameState import GameState, Directions, Location, GameModes
 import sys
 import time
-from elec import RobotControl
+
 
 measure_time_enabled = "-measure-time" in sys.argv
 shouldRunElec = "-elec" in sys.argv
 showPrintStatements = "-debug" in sys.argv
 
+if shouldRunElec:
+    from elec import RobotControl
 
 DISTANCE_THRESHOLD = 5
 
@@ -33,7 +35,7 @@ class DecisionModule:
     programming for Pacbot, using asyncio.
     """
 
-    def __init__(self, state: GameState, elec: RobotControl) -> None:
+    def __init__(self, state: GameState, elec) -> None:
         """
         Construct a new decision module object
         """
