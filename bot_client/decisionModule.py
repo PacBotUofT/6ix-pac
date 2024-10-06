@@ -8,7 +8,8 @@ from util import location_to_direction, direction_to_elec_move, next_move_in_dir
 from gameState import GameState, Directions, Location, GameModes
 import sys
 import time
-from elec import RobotControl
+
+# from elec import RobotControl
 
 measure_time_enabled = "-measure-time" in sys.argv
 shouldRunElec = "-elec" in sys.argv
@@ -33,14 +34,14 @@ class DecisionModule:
     programming for Pacbot, using asyncio.
     """
 
-    def __init__(self, state: GameState, elec: RobotControl) -> None:
+    def __init__(self, state: GameState) -> None:
         """
         Construct a new decision module object
         """
 
         # Game state object to store the game information
         self.state = state
-        self.elec = elec
+        # self.elec = elec
         self.heuristic = Heuristic(state)
         self.target = TargetSelector(state)
         self.previous_location = self.state.pacmanLoc

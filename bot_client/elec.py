@@ -1,11 +1,30 @@
-import smbus
-import board
+# elec.py
+import platform
+
+# Use mock modules if on macOS
+if platform.system() == 'Darwin':
+    class MockBoard:
+        SCL = None  # Mock value, can be adjusted as needed
+        SDA = None  # Mock value, can be adjusted as needed
+
+    class MockSMBus:
+        def __init__(self, bus_number):
+            pass
+
+        def write_byte(self, addr, value):
+            pass
+
+    board = MockBoard()
+    SMBus = MockSMBus
+else:
+    from smbus2 import SMBus
+    import board
+
 import busio
 import py_lis3mdl
 import time
 import adafruit_vl53l0x
 import pigpio
-
 
 # Define GPIO pins
 ESC1_M1 = 21
@@ -20,10 +39,9 @@ OPPOSITE_DIRECTIONS = {
     "W": "E",
 }
 
-
 class RobotControl:
     def __init__(self):
-        self.bus = smbus.SMBus(1)
+        self.bus = SMBus(1)  # This will be a mock on macOS
         self.TCAADDR = 0x70
         self.i2c = busio.I2C(board.SCL, board.SDA)
 
@@ -106,17 +124,15 @@ class RobotControl:
 
     def motor_spin(self, rotate, speed):
         if rotate < 0:
-            # print("Rotating CW")
             self.motor.set_PWM_dutycycle(ESC1_M1, 150)
-            self.motor.set_PWM_dutycycle(ESC1_M2, 50*speed + 150)
+            self.motor.set_PWM_dutycycle(ESC1_M2, 50 * speed + 150)
             self.motor.set_PWM_dutycycle(ESC2_M1, 150)
-            self.motor.set_PWM_dutycycle(ESC2_M2, -50*speed + 150)
+            self.motor.set_PWM_dutycycle(ESC2_M2, -50 * speed + 150)
         else:
-            # print("Rotating CCW")
             self.motor.set_PWM_dutycycle(ESC1_M1, 150)
-            self.motor.set_PWM_dutycycle(ESC1_M2, -50*speed + 150)
+            self.motor.set_PWM_dutycycle(ESC1_M2, -50 * speed + 150)
             self.motor.set_PWM_dutycycle(ESC2_M1, 150)
-            self.motor.set_PWM_dutycycle(ESC2_M2, 50*speed + 150)
+            self.motor.set_PWM_dutycycle(ESC2_M2, 50 * speed + 150)
 
     def get_filtered_imu(self):
         new_value = self.imu.get_bearing_raw()
@@ -147,8 +163,6 @@ class RobotControl:
             self.motor_fwd("X")
         elif self.check_orientation():
             self.motor_fwd(direction)
-        
-        
 
     def set_orientation(self):
         self.imu.set_declination(14.11)
@@ -158,17 +172,13 @@ class RobotControl:
         diff = self.target_orientation - self.get_filtered_imu()
         print(diff)
         if abs(diff) > 0.5:
-            self.motor_spin(diff, 7/50)
+            self.motor_spin(diff, 7 / 50)
             print("spinning robot")
             return False
         return True
 
     def check_side_distance(self, direction):
-        # Here we will look at the side distances and decide if we need to move away from the wall
-        # we will use prev_direction to check that
-
         side_distances = {}
-        # Compute side distances only for perpendicular directions
         if direction in ["N", "S"]:
             side_distances = {
                 "E": self.get_free_space("E"),
@@ -179,8 +189,6 @@ class RobotControl:
                 "N": self.get_free_space("N"),
                 "S": self.get_free_space("S"),
             }
-        # If any of the distances is less than 50, we will move in opposite direction
-        # we will loop through all of the distances and check if any of them is less than 50, except the prev_direction
         for _direction, distance in side_distances.items():
             if distance < self.side_safe_distance:
                 return OPPOSITE_DIRECTIONS[_direction]
@@ -188,18 +196,11 @@ class RobotControl:
         return "X"
 
     def imu_check(self, state):
-        # Now we will enter a forever loop to continously check for imu+tof
         while True:
-            # we do an if statement to see if the game state is paused or not
-            # if state.gameMode == 0:
-            #     # if the game state is paused we will stop the motors
-            #     self.motor_fwd("X")
-            # else:
-            # I need to lock the motors here
-            # self.check_orientation()
-            continue
+            continue  # Add your condition logic for checking the state.
 
     def motor_cleanup(self):
-        print("stopping howe")
+        print("Stopping motors")
         self.motor_fwd("X")
         self.motor.stop()
+

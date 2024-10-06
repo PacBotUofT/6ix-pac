@@ -1,6 +1,6 @@
 {
-  "ServerIP": "172.20.10.8",
-  "WebSocketPort": 3002,
+  "ServerIP": "localhost",
+  "WebSocketPort": 3000,
   "OneClientPerIP": false,
 
   "TrustedClientIPs": [
