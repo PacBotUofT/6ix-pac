@@ -15,6 +15,5 @@
 - **`visualize_algo.py`**: This script visualizes how both algorithms expand during their search. It first displays the A* algorithm expansion followed by the Bidirectional A* expansion. Note that this script is independent of `algo_testing.py`, so any changes made to the algorithms should be manually applied here.
 
 ## Current Findings
-- Using Euclidean distance as the heuristic (an underestimate of the cost), the A* algorithm is capable of finding the optimal route.
+- Using either Manhattan/Euclidean distance as the heuristic (underestimate of the cost), A* algorithm is capable of finding the optimal route.
 - The Bidirectional A* algorithm is not guaranteed to find the optimal route.
-- Bidirectional Dijkstra's algorithm, however, is guaranteed to find the optimal route.
