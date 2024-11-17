@@ -1,0 +1,8 @@
+Path Length Comparison Analysis:
+Number of cases where A* had a shorter path: 39
+Number of cases where Bidirectional A* had a shorter path: 0
+
+Average Time Analysis:
+Average time taken by A*: 278034.44 ns
+Average time taken by Bidirectional A*: 233144.37 ns
+The algorithm that is faster on average: Bidirectional A*

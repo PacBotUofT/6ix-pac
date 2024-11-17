@@ -6,9 +6,20 @@ import itertools
 REMOVED = '<removed-task>'
 
 
-@dataclass(order=True)
+class Priority():
+    def __init__(self, k1, k2):
+        self.k1 = k1
+        self.k2 = k2
+    
+    def __le__(self, other):
+        return self.k1 < other.k1 or (self.k1 == other.k1 and self.k2 <= other.k2)
+
+    def __lt__(self, other):
+        return self.k1 < other.k1 or (self.k1 == other.k1 and self.k2 < other.k2)
+
+
 class PriorityNode():
-    def __init__(self, priority: int, item: Any=field(compare=False))
+    def __init__(self, item, priority):
         self.priority = priority
         self.item = item
 
@@ -23,7 +34,7 @@ class PriorityNode():
 class PriorityQueue():
     def __init__(self):
         self.pq: List[PriorityNode] = []
-        self.entry_finder = Dict[Any, PriorityNode] = {}
+        self.entry_finder = {}
         self.counter = itertools.count()
 
     def top(self):
@@ -37,7 +48,7 @@ class PriorityQueue():
         if item in self.entry_finder:
             self.remove_node(item)
         count = next(self.counter)
-        node = PriorityNode(priority, item)
+        node = PriorityNode(item, priority)
         entry =[priority, count, node]
         self.entry_finder[item] = entry
         heapq.heappush(self.pq, entry)
