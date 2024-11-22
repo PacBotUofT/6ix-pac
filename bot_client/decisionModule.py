@@ -12,7 +12,7 @@ import time
 # from elec import RobotControl
 
 measure_time_enabled = "-measure-time" in sys.argv
-shouldRunElec = "-elec" in sys.argv
+# shouldRunElec = "-elec" in sys.argv
 showPrintStatements = "-debug" in sys.argv
 
 
@@ -225,8 +225,8 @@ class DecisionModule:
         while self.state.isConnected():
             if self.state.gameMode == GameModes.PAUSED.value:
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
-                if shouldRunElec:
-                    self.elec.move_robot("X")
+                # if shouldRunElec:
+                #     self.elec.move_robot("X")
                 continue
             self.state.lock()
 
@@ -246,9 +246,9 @@ class DecisionModule:
 
                 if self.same_move_counter >= 4:
                     self.same_move_counter = 2
-                    self.elec.motor_spin(-1, 0.25)
+                    # self.elec.motor_spin(-1, 0.25)
                     time.sleep(0.3)
-                    self.elec.set_orientation()
+                    # self.elec.set_orientation()
             else:
                 self.same_move_counter = 0
                 self.previous_location = self.state.pacmanLoc
@@ -267,12 +267,12 @@ class DecisionModule:
             next_move = (
                 self.hc_move if self.hc_move is not None else self._get_next_move()
             )
-            elec_move = direction_to_elec_move(next_move)
+            # elec_move = direction_to_elec_move(next_move)
 
-            if shouldRunElec:
-                self.elec.move_robot(elec_move)
-            else:
-                self.state.queueAction(4, next_move)
+            # if shouldRunElec:
+            #     # self.elec.move_robot(elec_move)
+            # else:
+            self.state.queueAction(4, next_move)
 
             self.state.unlock()
             await asyncio.sleep(0.01)
