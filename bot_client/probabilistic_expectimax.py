@@ -198,8 +198,8 @@ class ProbabilisticExpectimaxDecisionModule(ExpectimaxDecisionModule):
                                 if prev_dir:
                                     self.move_counts_in_frightened[self.determine_direction(dir, prev_dir)] += 1
 
-                            self.frightened_ghost_moves[ghost].append(dir)
-                            
+                    self.frightened_ghost_moves[ghost].append(dir)
+
             self.state.queueAction(4, next_move)
             
             self.state.unlock()
