@@ -188,6 +188,7 @@ class ProbabilisticExpectimaxDecisionModule(ExpectimaxDecisionModule):
                     if dir: # Direction is not Directions.NONE
                         if not self.frightened_ghost_moves[ghost]: # List is empty -> no moves in frightened move yet for this ghost
                             self.frightened_ghost_moves[ghost].append(dir)
+                            continue
                         else:
                             prev_dir = self.frightened_ghost_moves[ghost][-1]
 
