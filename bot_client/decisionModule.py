@@ -136,25 +136,27 @@ class DecisionModule:
                 ALL_DIRECTIONS,
             )
             # Remove any moves that hit a wall or a ghost is planning to move to
-            valid_moves = filter(
+            valid_moves = list(filter(
                 lambda loc: not self.state.wallAt(loc.row, loc.col)
                 and loc not in ghost_plans,
                 all_possible_moves,
-            )
+            ))
 
             # If there are no possible moves, stay in the current location
             if not valid_moves:
                 return self.state.pacmanLoc
 
             normal_ghosts = [g for g in self.state.ghosts if not g.isFrightened()]
-            best_move = max(
-                valid_moves,
-                key=lambda move: min(
-                    move.distance_to(g.location) for g in normal_ghosts
-                ),
-            )
+            if normal_ghosts:
+                best_move = max(
+                    valid_moves,
+                    key=lambda move: min(
+                        move.distance_to(g.location) for g in normal_ghosts
+                    ),
+                )
 
-            return best_move
+                return best_move
+            return self.state.pacmanLoc
         except Exception as e:
             print(f"Error in _get_away_from_ghosts_when_cant_find_pellets: {e}")
             return self.state.pacmanLoc
