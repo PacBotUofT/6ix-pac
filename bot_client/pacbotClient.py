@@ -162,7 +162,7 @@ class PacbotClient:
                 self.state.update(messageBytes)
 
                 # Free the event loop to allow another decision
-                # await asyncio.sleep(0)
+                await asyncio.sleep(0)
 
                 # Write a response back to the server if necessary
                 if self.state.writeServerBuf and self.state.writeServerBuf[0].tick():
@@ -171,7 +171,7 @@ class PacbotClient:
 
                 # Original position of single asyncio.sleep() from sample code
                 # Free the event loop to allow another decision
-                await asyncio.sleep(0)
+                # await asyncio.sleep(0)
 
             # Break once the connection is closed
             except ConnectionClosedError:

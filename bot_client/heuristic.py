@@ -31,7 +31,11 @@ class Heuristic:
         Avoid being too close to normal ghosts
         """
 
-        normal_ghosts = filter(lambda g: not g.isFrightened(), self.state.ghosts)
+        normal_ghosts = list(filter(lambda g: not g.isFrightened(), self.state.ghosts))
+
+        if not normal_ghosts:
+            return 0
+            
         penalties = map(
             lambda g: DISTANCE_THRESHOLD
             - min(DISTANCE_THRESHOLD, self.curr.distance_to(g.location)),
@@ -45,16 +49,18 @@ class Heuristic:
         Prefers being close to scared ghosts
         """
 
-        scared_ghosts = filter(
-            lambda g: g.isFrightened() and not g.spawning, self.state.ghosts
-        )
+        scared_ghosts = list(filter(lambda g: g.isFrightened() and not g.spawning, self.state.ghosts))
+
+        if not scared_ghosts:
+            return 0
+
         bonuses = map(
             lambda g: min(DISTANCE_THRESHOLD, self.curr.distance_to(g.location))
             - DISTANCE_THRESHOLD,
             scared_ghosts,
         )
 
-        return sum(bonuses)
+        return sum(bonuses) 
 
     def _cluster_heuristic(self, curr):
         # Bring all clusters up to date wrt current pacman location

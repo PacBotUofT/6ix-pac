@@ -107,6 +107,9 @@ class DecisionModule:
         ]
 
         try:
+            if not safe_pellets:
+                return self._get_away_from_ghosts_when_cant_find_pellets()
+                
             x, y = min(
                 safe_pellets,
                 key=lambda point: self.state.pacmanLoc.distance_to_overload(point)
@@ -121,7 +124,7 @@ class DecisionModule:
             return self._get_away_from_ghosts_when_cant_find_pellets()
 
     def _get_away_from_ghosts_when_cant_find_pellets(self):
-        print("No pellets found, running away from ghosts")
+        # print("No pellets found, running away from ghosts")
         try:
             ghost_plans = [
                 next_move_in_direction(g.location, g.guessPlan())
@@ -243,11 +246,11 @@ class DecisionModule:
             if self.previous_location == self.state.pacmanLoc:
                 self.same_move_counter += 1
 
-                if self.same_move_counter >= 4:
-                    self.same_move_counter = 2
-                    self.elec.motor_spin(-1, 0.25)
-                    time.sleep(0.3)
-                    self.elec.set_orientation()
+                # if self.same_move_counter >= 4:
+                    # self.same_move_counter = 2
+                    # self.elec.motor_spin(-1, 0.25)
+                    # time.sleep(0.3)
+                    # self.elec.set_orientation()
             else:
                 self.same_move_counter = 0
                 self.previous_location = self.state.pacmanLoc
@@ -268,10 +271,10 @@ class DecisionModule:
             )
             elec_move = direction_to_elec_move(next_move)
 
-            if shouldRunElec:
-                self.elec.move_robot(elec_move)
-            else:
-                self.state.queueAction(4, next_move)
+            # if shouldRunElec:
+            #     # self.elec.move_robot(elec_move)
+            # else:
+            self.state.queueAction(1, next_move)
 
             self.state.unlock()
-            await asyncio.sleep(0.01)
+            await asyncio.sleep(0.03)
