@@ -305,11 +305,6 @@ class DecisionModule:
                 self.same_move_counter = 0
                 self.previous_location = self.state.pacmanLoc
 
-            if showPrintStatements:
-                print(
-                    f"Current location: {self.state.pacmanLoc.row}, {self.state.pacmanLoc.col}"
-                )
-                print(f"Next move: {next_move}")
 
             if measure_time_enabled:
                 end_time = time.time()  # End timer
@@ -319,6 +314,12 @@ class DecisionModule:
             next_move = (
                 self.hc_move if self.hc_move is not None else self._get_next_move()
             )
+
+            if showPrintStatements:
+                print(
+                    f"Current location: {self.state.pacmanLoc.row}, {self.state.pacmanLoc.col}"
+                )
+                print(f"Next move: {next_move}")
             # elec_move = direction_to_elec_move(next_move)
 
             # if shouldRunElec:

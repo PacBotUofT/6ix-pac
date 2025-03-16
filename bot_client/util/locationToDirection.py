@@ -3,6 +3,7 @@ from gameState import Location, Directions
 
 
 def location_to_direction(p, n) -> Directions:
+    p = (p.row, p.col)
     try:
         if p[0] == n[0]:
             if p[1] < n[1]:
