@@ -174,7 +174,7 @@ To play or develop locally, start each component in a separate terminal window, 
 
    - By default, it usually runs on [http://localhost:5173/](http://localhost:5173/). Please refer to the message print on the terminal for actual location. Open a browser to view the game UI.  
 
-   ![web_ip](images.web_ip.png)
+   ![web_ip](images/web_ip.png)
 
 4. **Run the game**
 
