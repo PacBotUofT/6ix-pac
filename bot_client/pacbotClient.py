@@ -71,11 +71,12 @@ class PacbotClient:
         self.state: GameState = GameState()
 
         # Elec code for controlling Robot
-        self.elec = RobotControl()
-        self.elec_process = multiprocessing.Process(
-            target=self.elec.imu_check, args=(self.state,)
-        )
-        self.elec_process.start()
+        self.elec = None
+        # self.elec = RobotControl()
+        # self.elec_process = multiprocessing.Process(
+            # target=self.elec.imu_check, args=(self.state,)
+        # )
+        # self.elec_process.start()
 
         # Decision module (policy) to make high-level decisions
         self.decisionModule: DecisionModule = DecisionModule(self.state, self.elec)
@@ -89,8 +90,8 @@ class PacbotClient:
         await self.connect()
 
         try:  # Try receiving messages indefinitely
-            if shouldRunElec:
-                self.elec.set_orientation()
+            # if shouldRunElec:
+            #     self.elec.set_orientation()
 
             if self._socketOpen:
                 await asyncio.gather(
@@ -98,7 +99,7 @@ class PacbotClient:
                 )            
         finally:  
             # Disconnect once the connection is over
-            self.elec.motor_cleanup()
+            # self.elec.motor_cleanup()
             await self.disconnect()
 
     async def connect(self) -> None:
@@ -162,7 +163,7 @@ class PacbotClient:
                 self.state.update(messageBytes)
 
                 # Free the event loop to allow another decision
-                # await asyncio.sleep(0)
+                await asyncio.sleep(0)
 
                 # Write a response back to the server if necessary
                 if self.state.writeServerBuf and self.state.writeServerBuf[0].tick():
@@ -171,7 +172,7 @@ class PacbotClient:
 
                 # Original position of single asyncio.sleep() from sample code
                 # Free the event loop to allow another decision
-                await asyncio.sleep(0)
+                # await asyncio.sleep(0)
 
             # Break once the connection is closed
             except ConnectionClosedError:

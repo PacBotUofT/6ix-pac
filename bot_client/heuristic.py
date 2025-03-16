@@ -23,18 +23,25 @@ class Heuristic:
             Cluster(coords[0], coords[1], 4) for coords in CLUSTER_STARTING_COORDINATES
         ]
 
+    def _m_distance(self, curr, other):
+        return abs(curr[0] - other[0]) + abs(curr[1] - other[1])
+        
     def _manhattan_distance(self):
-        return self.curr.distance_to(self.target)
+        return abs(self.curr[0] - self.target[0]) + abs(self.curr[1] - self.target[1])
+    #self.curr.distance_to(self.target)
 
     def _avoid_too_close_to_normal_ghosts(self):
         """
         Avoid being too close to normal ghosts
         """
+        normal_ghosts = list(filter(lambda g: not g.isFrightened(), self.state.ghosts))
 
-        normal_ghosts = filter(lambda g: not g.isFrightened(), self.state.ghosts)
+        if not normal_ghosts:
+            return 0
+            
         penalties = map(
             lambda g: DISTANCE_THRESHOLD
-            - min(DISTANCE_THRESHOLD, self.curr.distance_to(g.location)),
+            - min(DISTANCE_THRESHOLD, self._m_distance(self.curr, (g.location.row, g.location.col))),
             normal_ghosts,
         )
 
@@ -45,16 +52,18 @@ class Heuristic:
         Prefers being close to scared ghosts
         """
 
-        scared_ghosts = filter(
-            lambda g: g.isFrightened() and not g.spawning, self.state.ghosts
-        )
+        scared_ghosts = list(filter(lambda g: g.isFrightened() and not g.spawning, self.state.ghosts))
+
+        if not scared_ghosts:
+            return 0
+
         bonuses = map(
-            lambda g: min(DISTANCE_THRESHOLD, self.curr.distance_to(g.location))
+            lambda g: min(DISTANCE_THRESHOLD, self._m_distance(self.curr, (g.location.row, g.location.col)))
             - DISTANCE_THRESHOLD,
             scared_ghosts,
         )
 
-        return sum(bonuses)
+        return sum(bonuses) 
 
     def _cluster_heuristic(self, curr):
         # Bring all clusters up to date wrt current pacman location
@@ -100,7 +109,7 @@ class Heuristic:
             heuristic_score = 0
 
             if h == self._cluster_heuristic:
-                curr_int = [curr.row, curr.col]
+                curr_int = [curr[0], curr[1]]
                 heuristic_score = h(curr_int)
 
             elif h in [

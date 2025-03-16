@@ -1,5 +1,6 @@
 from typing import List, Tuple
 from gameState import GameState, Location, GameModes, Ghost
+import traceback
 
 DISTANCE_THRESHOLD = 5
 AVAILABLE = 1
@@ -42,7 +43,7 @@ class TargetSelector:
                 return None
             # if fruit is available: go for it - add is_fruit_av? -> if distance to it is less than fright steps.
             elif (
-                self.isFruitAvailable() is True
+                self.isFruitAvailable()
                 and self.state.pacmanLoc.distance_to(self.state.fruitLoc)
                 <= self.state.fruitSteps
             ):
@@ -50,8 +51,8 @@ class TargetSelector:
             # any other scenario, deal normally as you would.
             else:
                 # check if there is a frightened ghost.
-                try:
-                    frightened_ghosts = self.get_frightened_ghosts()
+                frightened_ghosts = list(self.get_frightened_ghosts())
+                if (frightened_ghosts):
                     closest_ghost = self.get_closest_ghost(frightened_ghosts)
                     # print("Closest ghost:", closest_ghost.color)
                     if (
@@ -60,21 +61,26 @@ class TargetSelector:
                     ):
                         return None
                     return closest_ghost.location
-                except ValueError as v:
-                    print(f"Error in finding closest ghost: {v}")
+                # except ValueError as v:
+                #     print(f"Error in finding closest ghost: {v}")
+                else:
                     if self.state.gameMode == GameModes.CHASE:
-                        normal_ghosts = self.get_normal_ghosts()
-                        closest_ghost = self.get_closest_ghost(normal_ghosts)
-                        if closest_ghost.location.distance_to(self.state.pacmanLoc) < 6:
-                            return self.get_closest_super_pellet()
+                        normal_ghosts = list(self.get_normal_ghosts())
+                        if(normal_ghosts):
+                            closest_ghost = self.get_closest_ghost(normal_ghosts)
+                            if closest_ghost.location.distance_to(self.state.pacmanLoc) < 6:
+                                return self.get_closest_super_pellet()
+                        else:
+                            return None
                     elif self.state.gameMode == GameModes.SCATTER:
                         return None
-                except Exception as e:
-                    print(f"Except-all: {e}")
-                    return None
+                # except Exception as e:
+                #     print(f"Except-all: {e}")
+                    # return None
 
         except Exception as e:
             print(f"Error in deciding target location: {e}")
+            traceback.print_exc()
             return None
 
     def get_frightened_ghosts(self):
@@ -110,14 +116,16 @@ class TargetSelector:
         """
         try:
 
-            available_super_pellets = self.get_available_super_pellets()
+            available_super_pellets = list(self.get_available_super_pellets())
+            if(available_super_pellets):
+                closest_super_pellet = min(
+                    available_super_pellets,
+                    key=lambda point: self.state.pacmanLoc.distance_to(point),
+                )
 
-            closest_super_pellet = min(
-                available_super_pellets,
-                key=lambda point: self.state.pacmanLoc.distance_to(point),
-            )
-
-            return closest_super_pellet
+                return closest_super_pellet
+            else:
+                return None
 
         except Exception as e:
             print(f"Error in _find_closest_super_pellet: {e}")
@@ -127,6 +135,7 @@ class TargetSelector:
         """
         Get the closest frightened ghost to the current location of Pacman
         """
+
         return min(
             ghosts, key=lambda ghost: self.state.pacmanLoc.distance_to(ghost.location)
         )

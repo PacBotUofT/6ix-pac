@@ -3,7 +3,7 @@ from gameState import Location
 
 # Define a class to represent nodes in the grid
 class Node:
-    def __init__(self, position: Location, parent=None):
+    def __init__(self, position, parent=None):
         self.position = position
         self.parent = parent
         self.g = 0  # Cost from start node to current node
