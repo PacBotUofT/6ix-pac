@@ -161,7 +161,9 @@ To play or develop locally, start each component in a separate terminal window, 
      ```
 
     **IMPORTANT**
-    Please make sure after runing the bot client, the server terminal (first step) shows `[0 -> 1] trusted client connected ([::1])` as in the screenshot. If you see `[0 -> 1] client connected ([::1])` without the `trusted` keyword. Navigate to `6ix-pac/config.json` and add the ip address to the "TrustedClientIPs" field.
+    Please make sure after runing the bot client, the server terminal (first step) shows `[0 -> 1] trusted client connected` as in the screenshot. If you see `[0 -> 1] client connected` without the `trusted` keyword. Navigate to `6ix-pac/config.json` and add the ip address to the "TrustedClientIPs" field.
+
+    ![truested_lient](images/truested_client.png)
 
 3. **Start the Web Client**  
 
@@ -171,6 +173,8 @@ To play or develop locally, start each component in a separate terminal window, 
    ```
 
    - By default, it usually runs on [http://localhost:5173/](http://localhost:5173/). Please refer to the message print on the terminal for actual location. Open a browser to view the game UI.  
+
+   ![web_ip](images.web_ip.png)
 
 4. **Run the game**
 
