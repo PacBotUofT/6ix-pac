@@ -8,7 +8,7 @@ from util import location_to_direction, direction_to_elec_move, next_move_in_dir
 from gameState import GameState, Directions, Location, GameModes
 import sys
 import time
-from elec import RobotControl
+# from elec import RobotControl
 
 measure_time_enabled = "-measure-time" in sys.argv
 shouldRunElec = "-elec" in sys.argv
@@ -33,14 +33,14 @@ class DecisionModule:
     programming for Pacbot, using asyncio.
     """
 
-    def __init__(self, state: GameState, elec: RobotControl) -> None:
+    def __init__(self, state: GameState, elec) -> None:
         """
         Construct a new decision module object
         """
 
         # Game state object to store the game information
         self.state = state
-        self.elec = elec
+        # self.elec = elec
         self.heuristic = Heuristic(state)
         self.target = TargetSelector(state)
         self.previous_location = self.state.pacmanLoc
@@ -173,8 +173,11 @@ class DecisionModule:
         print("No path found")
         return Directions.NONE
 
-    def _algo(self, start: Location, target: Location) -> List[Location]:
-        open_list: List[Node] = list()
+
+    def _algo(self, start, target):
+        start = (start.row, start.col)
+        target = (target.row, target.col)
+        open_list: list[Node] = list()
         closed_set = set()
         head = Node(start, None)
         head.g = 0
@@ -185,8 +188,8 @@ class DecisionModule:
 
         while open_list:
             curr = heapq.heappop(open_list)
-            if curr.position.at(target.row, target.col):
-                path: List[Location] = []
+            if curr.position == target:
+                path: list[tuple[int, int]] = []
                 while curr.position != start:
                     try:
                         path.append(curr.position)
@@ -197,9 +200,9 @@ class DecisionModule:
                 path.reverse()
                 return path
 
-            closed_set.add(Location.__str__(curr.position))
+            closed_set.add((curr.position[0], curr.position[1]))
             all_neighbors = map(
-                lambda dir: (curr.position.row + dir[0], curr.position.col + dir[1]),
+                lambda dir: (curr.position[0] + dir[0], curr.position[1] + dir[1]),
                 [(1, 0), (-1, 0), (0, 1), (0, -1)],
             )
 
@@ -209,17 +212,64 @@ class DecisionModule:
             )
 
             for neighbor in valid_neighbors:
-                if str(neighbor) in closed_set:
+                if (neighbor[0], neighbor[1]) in closed_set:
                     continue
-                loc = Location(self.state)
-                loc.update((neighbor[0] << 8) | neighbor[1])
-                node = Node(loc, curr)
+                node = Node(neighbor, curr)
                 node.g = curr.g + 1
-                node.h = self.heuristic.get_overall_heuristic(loc, target)
+                node.h = self.heuristic.get_overall_heuristic(neighbor, target)
                 node.f = node.g + node.h
                 heapq.heappush(open_list, node)
 
         return None
+    
+    # def _algo(self, start: Location, target: Location) -> List[Location]:
+        
+    #     open_list: List[Node] = list()
+    #     closed_set = set()
+    #     head = Node(start, None)
+    #     head.g = 0
+    #     head.h = self.heuristic.get_overall_heuristic(start, target)
+    #     head.f = head.h
+
+    #     heapq.heappush(open_list, head)
+
+    #     while open_list:
+    #         curr = heapq.heappop(open_list)
+    #         if curr.position.at(target.row, target.col):
+    #             path: List[Location] = []
+    #             while curr.position != start:
+    #                 try:
+    #                     path.append(curr.position)
+    #                     curr = curr.parent
+    #                 except Exception as e:
+    #                     print(f"Error: {e}")
+    #                     break
+    #             path.reverse()
+    #             return path
+
+    #         closed_set.add(Location.__str__(curr.position))
+    #         all_neighbors = map(
+    #             lambda dir: (curr.position.row + dir[0], curr.position.col + dir[1]),
+    #             [(1, 0), (-1, 0), (0, 1), (0, -1)],
+    #         )
+
+    #         valid_neighbors = filter(
+    #             lambda pos: not self.state.wallAt(pos[0], pos[1]),
+    #             all_neighbors,
+    #         )
+
+    #         for neighbor in valid_neighbors:
+    #             if str(neighbor) in closed_set:
+    #                 continue
+    #             loc = Location(self.state)
+    #             loc.update((neighbor[0] << 8) | neighbor[1])
+    #             node = Node(loc, curr)
+    #             node.g = curr.g + 1
+    #             node.h = self.heuristic.get_overall_heuristic(loc, target)
+    #             node.f = node.g + node.h
+    #             heapq.heappush(open_list, node)
+
+    #     return None
 
     async def decisionLoop(self) -> None:
         left_count = 5
@@ -269,7 +319,7 @@ class DecisionModule:
             next_move = (
                 self.hc_move if self.hc_move is not None else self._get_next_move()
             )
-            elec_move = direction_to_elec_move(next_move)
+            # elec_move = direction_to_elec_move(next_move)
 
             # if shouldRunElec:
             #     # self.elec.move_robot(elec_move)
