@@ -47,6 +47,39 @@ def getConnectURL() -> str:
     return f'ws://{config["ServerIP"]}:{config["WebSocketPort"]}'
 
 
+class TCPLogger:
+    def __init__(self, host: str, port: int):
+        self.host = host
+        self.port = port
+        self.writer = None
+        self.connected = False
+
+    async def connect(self):
+        try:
+            reader, writer = await asyncio.open_connection(self.host, self.port)
+            self.writer = writer
+            self.connected = True
+            print(f"Connected to Raspberry Pi at {self.host}:{self.port}")
+        except Exception as e:
+            print(f"Failed to connect to Raspberry Pi: {e}")
+            self.connected = False
+
+    async def send(self, message: str):
+        if self.connected and self.writer:
+            try:
+                self.writer.write(message.encode('utf-8'))
+                await self.writer.drain()
+            except Exception as e:
+                print(f"Error sending to Raspberry Pi: {e}")
+                self.connected = False
+
+    async def close(self):
+        if self.writer:
+            self.writer.close()
+            await self.writer.wait_closed()
+            self.connected = False
+
+
 class PacbotClient:
     """
     Sample implementation of a websocket client to communicate with the
@@ -81,6 +114,8 @@ class PacbotClient:
         # Decision module (policy) to make high-level decisions
         self.decisionModule: DecisionModule = DecisionModule(self.state, self.elec)
 
+        self.tcp_logger = TCPLogger('172.20.10.2', 3002)
+
     async def run(self) -> None:
         """
         Connect to the server, then run
@@ -113,6 +148,8 @@ class PacbotClient:
             self._socketOpen = True
             self.state.setConnectionStatus(True)
 
+            await self.tcp_logger.connect()
+
         # If the connection is refused, log and return
         except ConnectionRefusedError:
             print(
@@ -126,6 +163,8 @@ class PacbotClient:
         """
         Disconnect from the websocket server
         """
+        
+        await self.tcp_logger.close()
 
         # Close the connection
         if self._socketOpen:
@@ -159,6 +198,9 @@ class PacbotClient:
                 else:
                     messageBytes = message.encode("ascii")  # type: ignore
 
+                msg = "hiii"
+                await self.tcp_logger.send(f"Received: {msg}\n")
+
                 # Update the state, given this message from the server
                 self.state.update(messageBytes)
 
@@ -169,6 +211,7 @@ class PacbotClient:
                 if self.state.writeServerBuf and self.state.writeServerBuf[0].tick():
                     response: bytes = self.state.writeServerBuf.popleft().getBytes()
                     self.connection.send(response)
+                    await self.tcp_logger.send(f"Sent: {response.decode('utf-8', errors='ignore')}\n")
 
                 # Original position of single asyncio.sleep() from sample code
                 # Free the event loop to allow another decision
