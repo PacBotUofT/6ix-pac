@@ -1,4 +1,6 @@
 # JSON (for reading config.json)
+import sys
+from terminalColors import *
 import json
 
 # Asyncio (for concurrency)
@@ -28,13 +30,9 @@ import signal
 signal.signal(signal.SIGINT, signal.SIG_DFL)
 
 # Terminal colors for formatting output text
-from terminalColors import *
 
-import sys
 
 shouldRunElec = "-elec" in sys.argv
-if shouldRunElec:
-    from elec import RobotControl
 
 
 # Get the connect URL from the config.json file
@@ -70,15 +68,9 @@ class PacbotClient:
         # Game state object to store the game information
         self.state: GameState = GameState()
 
-        # Elec code for controlling Robot
-        self.elec = RobotControl()
-        self.elec_process = multiprocessing.Process(
-            target=self.elec.imu_check, args=(self.state,)
-        )
-        self.elec_process.start()
-
         # Decision module (policy) to make high-level decisions
-        self.decisionModule: DecisionModule = DecisionModule(self.state, self.elec)
+        self.decisionModule: DecisionModule = DecisionModule(
+            self.state)
 
     async def run(self) -> None:
         """
@@ -87,18 +79,18 @@ class PacbotClient:
 
         # Connect to the websocket server
         await self.connect()
+        await self.decisionModule.create_server()
 
         try:  # Try receiving messages indefinitely
-            if shouldRunElec:
-                self.elec.set_orientation()
 
             if self._socketOpen:
+                print("Successfully connected to server")
                 await asyncio.gather(
-                    self.receiveLoop(), self.decisionModule.decisionLoop()
-                )            
-        finally:  
+                    self.receiveLoop(), self.decisionModule.decisionLoop(
+                    ), self.decisionModule.pi_server.serve_forever(),
+                )
+        finally:
             # Disconnect once the connection is over
-            self.elec.motor_cleanup()
             await self.disconnect()
 
     async def connect(self) -> None:
