@@ -290,13 +290,18 @@ class DecisionModule:
     #     return None
 
     async def decisionLoop(self) -> None:
-        """
         left_count = 5
         right_count = 5
+        stationary_count = 0
+        STATIONARY_MAX_T = 1.0
+        prev_loc = None
+
         while self.state.isConnected():
             if self.state.gameMode == GameModes.PAUSED.value:
+                print("paused")
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
                 continue
+
             self.state.lock()
 
             self.hc_move = None
@@ -333,20 +338,26 @@ class DecisionModule:
             )
 
             if shouldRunElec:
+                next_move = direction_to_elec_move(next_move)
+
+                if self.state.pacmanLoc == prev_loc:
+                    stationary_count += 0.03
+                else:
+                    stationary_count = 0.0
+
+                if stationary_count >= STATIONARY_MAX_T:
+                    next_move = "Q"
+                    stationary_count = 0.0
+
+                prev_loc = self.state.pacmanLoc
+
+            if shouldRunElec:
                 self.last_queued_action = self.next_queued_action
                 self.next_queued_action = next_move
                 self.sent = False
+                print(next_move)
             else:
                 self.state.queueAction(1, next_move)
 
             self.state.unlock()
             await asyncio.sleep(0.03)
-            """
-
-        while True:
-            for d in ["N", "E", "S", "W", "W", "W"]:
-                self.last_queued_action = self.next_queued_action
-                self.next_queued_action = d
-                self.sent = False
-                print(d)
-                await asyncio.sleep(1.0)
