@@ -198,7 +198,7 @@ class Location:
             print(f"other: {other}")
             return 0
 
-    def distance_to_overload(self, other: Tuple[int, int]) -> float:
+    def distance_to_overload(self, other: tuple[int, int]) -> float:
         """
         Determine the manhattan distance to a row and column
         """
