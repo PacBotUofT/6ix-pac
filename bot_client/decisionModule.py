@@ -8,7 +8,9 @@ from util import location_to_direction, direction_to_elec_move, next_move_in_dir
 from gameState import GameState, Directions, Location, GameModes
 import sys
 import time
-# from elec import RobotControl
+
+import websockets
+from websockets.exceptions import ConnectionClosedError  # type: ignore
 
 measure_time_enabled = "-measure-time" in sys.argv
 shouldRunElec = "-elec" in sys.argv
@@ -33,19 +35,33 @@ class DecisionModule:
     programming for Pacbot, using asyncio.
     """
 
-    def __init__(self, state: GameState, elec) -> None:
+    def __init__(self, state: GameState) -> None:
         """
         Construct a new decision module object
         """
 
         # Game state object to store the game information
         self.state = state
-        # self.elec = elec
         self.heuristic = Heuristic(state)
         self.target = TargetSelector(state)
         self.previous_location = self.state.pacmanLoc
         self.same_move_counter = 0
         self.hc_move: Directions | None = None
+
+        self.next_queued_action = None
+        self.last_queued_action = None
+        self.sent = False
+
+    async def create_server(self):
+        print("serving")
+        self.pi_server = await websockets.serve(self.pi_handle, "0.0.0.0", 3005)
+
+    async def pi_handle(self, conn):
+        while True:
+            if self.last_queued_action != self.next_queued_action and not self.sent:
+                await conn.send(self.next_queued_action)
+                self.sent = True
+            await asyncio.sleep(0.1)
 
     # TODO: Consider chase vs scatter mode.
     def _get_target(self) -> Location:
@@ -274,13 +290,12 @@ class DecisionModule:
     #     return None
 
     async def decisionLoop(self) -> None:
+        """
         left_count = 5
         right_count = 5
         while self.state.isConnected():
             if self.state.gameMode == GameModes.PAUSED.value:
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
-                if shouldRunElec:
-                    self.elec.move_robot("X")
                 continue
             self.state.lock()
 
@@ -317,17 +332,21 @@ class DecisionModule:
                 self.hc_move if self.hc_move is not None else self._get_next_move()
             )
 
-            if showPrintStatements:
-                print(
-                    f"Current location: {self.state.pacmanLoc.row}, {self.state.pacmanLoc.col}"
-                )
-                print(f"Next move: {next_move}")
-            # elec_move = direction_to_elec_move(next_move)
-
-            # if shouldRunElec:
-            #     # self.elec.move_robot(elec_move)
-            # else:
-            self.state.queueAction(1, next_move)
+            if shouldRunElec:
+                self.last_queued_action = self.next_queued_action
+                self.next_queued_action = next_move
+                self.sent = False
+            else:
+                self.state.queueAction(1, next_move)
 
             self.state.unlock()
             await asyncio.sleep(0.03)
+            """
+
+        while True:
+            for d in ["N", "E", "S", "W", "W", "W"]:
+                self.last_queued_action = self.next_queued_action
+                self.next_queued_action = d
+                self.sent = False
+                print(d)
+                await asyncio.sleep(1.0)
