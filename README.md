@@ -15,7 +15,8 @@ There are three main parts, one for each part of the competition's infrastructur
 3. [Installation](#installation)  
 4. [Build Instructions](#build-instructions)  
 5. [Running the Game](#running-the-game)  
-6. [Otheres](#others)
+6. [Syncing Future Updates from the Competition Repository](##syncing-future-updates-from-the-competition-repository)
+7. [Otheres](#others)
 
 ---
 
@@ -198,7 +199,61 @@ To play or develop locally, start each component in a separate terminal window, 
 3. Navigate to `./dist/index.html` and open it in your default browser.
 
 ---
+## Syncing Future Updates from the Competition Repository
+To incorporate future updates from the competition repository ([Pacbot-2 GitHub Repository](https://github.com/Pacbot-Competition/Pacbot-2)
+), follow the steps below.
 
+### Setup (One-Time Only)
+
+If not already done, make sure you've added the competition repo as a remote and created a tracking branch:
+
+
+> `competition-base` tracks the upstream competition code.  
+> `mergeBranch` is used to merge updates before integrating them into `master`.
+
+1. Fetch latest changes from the competition repository:
+
+```bash
+git fetch competition
+```
+
+2. Update your local `competition-base` branch:
+
+```bash
+git checkout competition-base
+git pull competition main 
+```
+
+3. Merge into your working merge branch:
+
+```bash
+git checkout mergeBranch
+git merge competition-base
+```
+
+4. Resolve any conflicts if necessary, then commit:
+
+```bash
+git add .
+git commit -m "Merged updates from competition"
+```
+
+5. Push updates to your remote merge branch:
+
+```bash
+git push
+```
+
+6. Merge into `master` when ready:
+
+```bash
+git checkout master
+git merge mergeBranch
+git push origin master
+```
+
+
+---
 ## Others
 
 1. If you are interested in the game logic, look into files in `server/game`, the main loop is in `game_engine.go`
