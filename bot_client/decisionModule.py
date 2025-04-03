@@ -12,6 +12,8 @@ import time
 import websockets
 from websockets.exceptions import ConnectionClosedError  # type: ignore
 
+# from pacbotAgent import *
+
 measure_time_enabled = "-measure-time" in sys.argv
 shouldRunElec = "-elec" in sys.argv
 showPrintStatements = "-debug" in sys.argv
@@ -51,6 +53,8 @@ class DecisionModule:
         self.next_queued_action = None
         self.last_queued_action = None
         self.sent = False
+        
+        # self.agent = PacbotAgent(self.state)
 
     async def create_server(self):
         print("serving")
@@ -240,55 +244,6 @@ class DecisionModule:
 
         return None
     
-    # def _algo(self, start: Location, target: Location) -> List[Location]:
-        
-    #     open_list: List[Node] = list()
-    #     closed_set = set()
-    #     head = Node(start, None)
-    #     head.g = 0
-    #     head.h = self.heuristic.get_overall_heuristic(start, target)
-    #     head.f = head.h
-
-    #     heapq.heappush(open_list, head)
-
-    #     while open_list:
-    #         curr = heapq.heappop(open_list)
-    #         if curr.position.at(target.row, target.col):
-    #             path: List[Location] = []
-    #             while curr.position != start:
-    #                 try:
-    #                     path.append(curr.position)
-    #                     curr = curr.parent
-    #                 except Exception as e:
-    #                     print(f"Error: {e}")
-    #                     break
-    #             path.reverse()
-    #             return path
-
-    #         closed_set.add(Location.__str__(curr.position))
-    #         all_neighbors = map(
-    #             lambda dir: (curr.position.row + dir[0], curr.position.col + dir[1]),
-    #             [(1, 0), (-1, 0), (0, 1), (0, -1)],
-    #         )
-
-    #         valid_neighbors = filter(
-    #             lambda pos: not self.state.wallAt(pos[0], pos[1]),
-    #             all_neighbors,
-    #         )
-
-    #         for neighbor in valid_neighbors:
-    #             if str(neighbor) in closed_set:
-    #                 continue
-    #             loc = Location(self.state)
-    #             loc.update((neighbor[0] << 8) | neighbor[1])
-    #             node = Node(loc, curr)
-    #             node.g = curr.g + 1
-    #             node.h = self.heuristic.get_overall_heuristic(loc, target)
-    #             node.f = node.g + node.h
-    #             heapq.heappush(open_list, node)
-
-    #     return None
-
     async def decisionLoop(self) -> None:
         left_count = 5
         right_count = 5
@@ -301,8 +256,15 @@ class DecisionModule:
                 print("paused")
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
                 continue
-
+            
+            # if len(self.state.writeServerBuf):
+			# 	await asyncio.sleep(0)
+			# 	continue
+            
             self.state.lock()
+            
+            # Act with the given agent
+			# self.agent.act()
 
             self.hc_move = None
             if self.state.currLives == 3 and left_count > 0:
@@ -318,11 +280,6 @@ class DecisionModule:
             if self.previous_location == self.state.pacmanLoc:
                 self.same_move_counter += 1
 
-                # if self.same_move_counter >= 4:
-                    # self.same_move_counter = 2
-                    # self.elec.motor_spin(-1, 0.25)
-                    # time.sleep(0.3)
-                    # self.elec.set_orientation()
             else:
                 self.same_move_counter = 0
                 self.previous_location = self.state.pacmanLoc

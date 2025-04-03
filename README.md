@@ -37,6 +37,9 @@ The system consists of three main components:
    - Displays the **current game state** in a browser UI.  
    - Able to read **keyboard inputs** to control the game.  
 
+4. **cv_client**
+   - sample Python code for creating a Pacbot CV client, with a tutorial notebook explaining how it works
+
 ### **Running the System**  
 To run the system, you need **three terminal windows**—one for each component:  
 - `bot_client`  

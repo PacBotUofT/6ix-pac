@@ -331,8 +331,8 @@ func (gs *gameState) movePacmanAbsolute(newRow, newCol int8) {
 	}
 
 	// The new position is far from the old one, let's not traverse the path
-	if len(path) > 5 {
-		log.Println("\033[33mWARN: Interpolated path too long! " +
+	if len(path) > 11 {
+		log.Println("\033[35mWARN: Interpolated path too long! " +
 			"Tracking performance is likely degraded\033[0m")
 
 		// Acquire the Pacman control lock, to prevent other Pacman movement
@@ -358,12 +358,20 @@ func (gs *gameState) movePacmanAbsolute(newRow, newCol int8) {
 		nextPos := path[i]
 		if nextPos.r < prevPos.r {
 			gs.movePacmanDir(up)
+			gs.checkCollisions()
+			gs.collectPellet(gs.pacmanLoc.getCoords())
 		} else if nextPos.c < prevPos.c {
 			gs.movePacmanDir(left)
+			gs.checkCollisions()
+			gs.collectPellet(gs.pacmanLoc.getCoords())
 		} else if nextPos.r > prevPos.r {
 			gs.movePacmanDir(down)
+			gs.checkCollisions()
+			gs.collectPellet(gs.pacmanLoc.getCoords())
 		} else {
 			gs.movePacmanDir(right)
+			gs.checkCollisions()
+			gs.collectPellet(gs.pacmanLoc.getCoords())
 		}
 		prevPos = nextPos
 	}
