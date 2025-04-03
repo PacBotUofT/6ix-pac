@@ -253,7 +253,7 @@ class DecisionModule:
 
         while self.state.isConnected():
             if self.state.gameMode == GameModes.PAUSED.value:
-                print("paused")
+                # print("paused")
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
                 continue
             
