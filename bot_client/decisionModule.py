@@ -58,10 +58,16 @@ class DecisionModule:
 
     async def pi_handle(self, conn):
         while True:
+            """
+            print(self.last_queued_action, self.next_queued_action, self.sent)
             if self.last_queued_action != self.next_queued_action and not self.sent:
                 await conn.send(self.next_queued_action)
                 self.sent = True
-            await asyncio.sleep(0.1)
+            """
+            if self.next_queued_action is not None:
+                await conn.send(self.next_queued_action)
+                print("sent ", self.next_queued_action)
+            await asyncio.sleep(0)
 
     # TODO: Consider chase vs scatter mode.
     def _get_target(self) -> Location:
@@ -297,9 +303,14 @@ class DecisionModule:
         prev_loc = None
 
         while self.state.isConnected():
-            if self.state.gameMode == GameModes.PAUSED.value:
-                print("paused")
+            if self.state.gameMode == GameModes.PAUSED:
+                #print("paused")
                 await asyncio.sleep(0.01)  # change if pacman isn't moving as expected
+                continue
+
+            if len(self.state.writeServerBuf):
+                print("write")
+                await asyncio.sleep(0)
                 continue
 
             self.state.lock()
@@ -338,26 +349,15 @@ class DecisionModule:
             )
 
             if shouldRunElec:
+                self.state.queueAction(1, next_move)
                 next_move = direction_to_elec_move(next_move)
-
-                if self.state.pacmanLoc == prev_loc:
-                    stationary_count += 0.03
-                else:
-                    stationary_count = 0.0
-
-                if stationary_count >= STATIONARY_MAX_T:
-                    next_move = "Q"
-                    stationary_count = 0.0
-
-                prev_loc = self.state.pacmanLoc
-
-            if shouldRunElec:
+                print(next_move)
                 self.last_queued_action = self.next_queued_action
                 self.next_queued_action = next_move
                 self.sent = False
-                print(next_move)
             else:
                 self.state.queueAction(1, next_move)
+            print(next_move)
 
             self.state.unlock()
             await asyncio.sleep(0.03)
