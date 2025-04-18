@@ -94,20 +94,7 @@ class TargetSelector:
             # if num_pellets > 210 or num_pellets < 25:
             #     return None
             # if fruit is available: go for it - add is_fruit_av? -> if distance to it is less than fright steps.
-            if (
-                self.isFruitAvailable()
-                and self.state.pacmanLoc.distance_to(self.state.fruitLoc)
-                <= self.state.fruitSteps
-            ):
-                loc = self.state.fruitLoc
-                safe = all(loc.distance_to(self.state.pacmanLoc) < loc.distance_to(g.location) - 3 or 
-                           loc.distance_to(g.location) > 5 or
-                           g.location.distance_to(self.state.pacmanLoc) < g.location.distance_to(loc) 
-                            for g in normal_ghosts)
-                if(safe):
-                    self.state.blockSuper = True
-                    # self.state.blockPellets = False
-                    return self.state.fruitLoc
+
             # any other scenario, deal normally as you would.
             # else:
                                 # check if there is a frightened ghost.
@@ -135,7 +122,20 @@ class TargetSelector:
                         # self.state.blockPellets = False
                         self.state.blockSuper = False
                         return closest_super
-            
+            if (
+                self.isFruitAvailable()
+                and self.state.pacmanLoc.distance_to(self.state.fruitLoc)
+                <= self.state.fruitSteps
+            ):
+                loc = self.state.fruitLoc
+                safe = all(loc.distance_to(self.state.pacmanLoc) < loc.distance_to(g.location) - 3 or 
+                           loc.distance_to(g.location) > 5 or
+                           g.location.distance_to(self.state.pacmanLoc) < g.location.distance_to(loc) 
+                            for g in normal_ghosts)
+                if(safe):
+                    self.state.blockSuper = True
+                    # self.state.blockPellets = False
+                    return self.state.fruitLoc
             # frightened_ghosts = list(self.get_frightened_ghosts())
             if (frightened_ghosts):
                 self.state.blockSuper = True
@@ -158,7 +158,7 @@ class TargetSelector:
                     
 
             
-            if self.state.current_cluster_index is not None:
+            if self.state.gameMode == GameModes.CHASE and self.state.current_cluster_index is not None:
                 superpellets = [superpellet for superpellet in list(self.get_available_super_pellets()) if self.state.point_in_cluster((superpellet.row, superpellet.col), self.state.clusters[idx])]
                 r0, r1 = self.state.clusters[idx]["row_range"]
                 c0, c1 = self.state.clusters[idx]["col_range"]

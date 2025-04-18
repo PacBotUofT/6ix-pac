@@ -21,7 +21,7 @@ shouldRunElec = "-elec" in sys.argv
 showPrintStatements = "-debug" in sys.argv
 
 
-DISTANCE_THRESHOLD = 5
+DISTANCE_THRESHOLD = 6
 
 ALL_DIRECTIONS = [
     Directions.UP,
@@ -82,6 +82,8 @@ class DecisionModule:
             if self.target.location is None or (not self.state.ready and not self._is_pellet_safe(
                 self.target.location)
             ):
+                if self.state.numPellets() == 1:
+                    self.state.blockPellets = False
                 
                 if(self.state.gameMode == GameModes.CHASE):
                     self.target.location = self.find_closest_cluster_pellet() 
@@ -103,14 +105,14 @@ class DecisionModule:
             pellet = pelletLoc
         distanceThreshold = DISTANCE_THRESHOLD
         if(self.state.gameMode== GameModes.SCATTER):
-            distanceThreshold = 5
+            distanceThreshold = DISTANCE_THRESHOLD
             
             
-        normal_ghosts = [g for g in self.state.ghosts if (not g.isFrightened() and not g.spawning)]
+        normal_ghosts = self.target.get_normal_ghosts() #[g for g in self.state.ghosts if (not g.isFrightened() and not g.spawning)]
         return all(
-            pellet.distance_to(self.state.pacmanLoc) < pellet.distance_to(g.location) - 3 or
+            pellet.distance_to(self.state.pacmanLoc) < pellet.distance_to(g.location) - 5 or
             pellet.distance_to(g.location) > distanceThreshold or
-            g.location.distance_to(self.state.pacmanLoc) < g.location.distance_to(pellet) 
+            g.location.distance_to(self.state.pacmanLoc) < g.location.distance_to(pellet) -3
             for g in normal_ghosts
         )
 
@@ -318,10 +320,16 @@ class DecisionModule:
     def _get_away_from_ghosts_when_cant_find_pellets(self):
         # print("No pellets found, running away from ghosts")
         try:
-            ghost_plans = [
-                next_move_in_direction(g.location, g.guessPlan())
-                for g in self.state.ghosts
-            ]
+            # ghost_plans = [
+            #     next_move_in_direction(g.location, g.guessPlan())
+            #     for g in self.state.ghosts
+            # ]
+            ghost_plans = []
+            for g in self.state.ghosts:
+                g.guessPlan()  # sets g.plannedDirection internally
+                if g.plannedDirection is not None:
+                    ghost_plans.append(next_move_in_direction(g.location, g.plannedDirection))
+
 
             all_possible_moves = map(
                 lambda d: next_move_in_direction(self.state.pacmanLoc, d),
@@ -434,7 +442,7 @@ class DecisionModule:
                     continue
                 if self.state.blockPellets and self.state.pelletAt(neighbor[0], neighbor[1]) and not self.state.superPelletAt(neighbor[0], neighbor[1]):
                     continue
-                if any(self.state.pacmanLoc.distance_to(ghost.location) == 0 for ghost in normal_ghosts):
+                if any(ghost.location.distance_to_overload(neighbor) == 0 for ghost in normal_ghosts):
                     continue
                 #if ghost skip
                 

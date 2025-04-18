@@ -27,7 +27,7 @@ def get_distance(start, goal):
     # Returns None if goal is unreachable.
     d = distances.get(start, {}).get(goal)
     if d is None:
-        print("None", start, goal)
+        # print("None", start, goal)
         # print("None")
         return 9999
     return d
