@@ -31,7 +31,6 @@ signal.signal(signal.SIGINT, signal.SIG_DFL)
 
 # Terminal colors for formatting output text
 
-
 shouldRunElec = "-elec" in sys.argv
 
 
@@ -69,8 +68,7 @@ class PacbotClient:
         self.state: GameState = GameState()
 
         # Decision module (policy) to make high-level decisions
-        self.decisionModule: DecisionModule = DecisionModule(
-            self.state)
+        self.decisionModule: DecisionModule = DecisionModule(self.state)
 
     async def run(self) -> None:
         """
@@ -187,3 +185,8 @@ async def main():
 if __name__ == "__main__":
     # Run the event loop forever
     asyncio.run(main())
+    
+    
+    # loop = asyncio.new_event_loop()
+	# loop.create_task(main())
+	# loop.run_forever()

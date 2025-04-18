@@ -33,7 +33,7 @@ func NewGameEngine(_webOutputCh chan<- []byte, _webInputCh <-chan []byte,
 	// Time between ticks
 	_tickTime := 1000000 * time.Microsecond / time.Duration(clockRate)
 	ge := GameEngine{
-		quitCh:      make(chan struct{}, 0),
+		quitCh:      make(chan struct{}),
 		webOutputCh: _webOutputCh,
 		webInputCh:  _webInputCh,
 		state:       newGameState(),
@@ -164,7 +164,14 @@ func (ge *GameEngine) RunLoop() {
 			select {
 			// If we get a message from the web broker, handle it
 			case msg := <-ge.webInputCh:
-				ge.state.interpretCommand(msg)
+				rst := ge.state.interpretCommand(msg)
+				if rst { // Reset if necessary
+					ge.state = newGameState()
+					ge.state.updateAllGhosts()
+					ge.state.handleStepEvents()
+					ge.state.planAllGhosts()
+					justTicked = true
+				}
 			default:
 				break read_loop
 			}

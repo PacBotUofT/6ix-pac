@@ -51,15 +51,15 @@ SCATTER_ROW = [-3, -3, 31, 31]
 SCATTER_COL = [25,  2, 27,  0]
 
 class Directions(IntEnum):
-    '''
-    Enum of possible directions for the Pacman agent
-    '''
+	'''
+	Enum of possible directions for the Pacman agent
+	'''
 
-    UP    = 0
-    LEFT  = 1
-    DOWN  = 2
-    RIGHT = 3
-    NONE  = 4
+	UP    = 0
+	LEFT  = 1
+	DOWN  = 2
+	RIGHT = 3
+	NONE  = 4
 
 # Directions:                 U     L     D     R  None
 D_ROW: list[int]        = [  -1,   -0,   +1,   +0,   +0]
@@ -67,11 +67,11 @@ D_COL: list[int]        = [  -0,   -1,   +0,   +1,   +0]
 D_MESSAGES: list[bytes] = [b'w', b'a', b's', b'd', b'.']
 
 reversedDirections: dict[Directions, Directions] = {
-    Directions.UP:    Directions.DOWN,
-    Directions.LEFT:  Directions.RIGHT,
-    Directions.DOWN:  Directions.UP,
-    Directions.RIGHT: Directions.LEFT,
-    Directions.NONE:  Directions.NONE
+	Directions.UP:    Directions.DOWN,
+	Directions.LEFT:  Directions.RIGHT,
+	Directions.DOWN:  Directions.UP,
+	Directions.RIGHT: Directions.LEFT,
+	Directions.NONE:  Directions.NONE
 }
 
 class Location:
@@ -196,8 +196,8 @@ class Location:
             print(f"Error in distance_to(): {e}")
             print(f"self: {self}")
             print(f"other: {other}")
-            return 0
-
+            return 0    
+        
     def distance_to_overload(self, other: tuple[int, int]) -> float:
         """
         Determine the manhattan distance to a row and column
@@ -211,6 +211,8 @@ class Location:
             print(f"self: {self}")
             print(f"other: {other}")
             return 0
+
+
 
     def __str__(self) -> str:
         '''
@@ -347,7 +349,7 @@ class Ghost:
             # Pink targets the space 4 ahead of Pacman
             elif self.color == GhostColors.PINK:
                 targetRow = pacmanRow + 4 * pacmanRowDir
-                targetRow = pacmanCol + 4 * pacmanColDir
+                targetCol = pacmanCol + 4 * pacmanColDir
 
             # Cyan targets the position of red, reflected about the position 2 spaces
             # ahead of Pacman
@@ -401,24 +403,24 @@ class Ghost:
         self.plannedDirection = minDir if (not self.isFrightened()) else maxDir
 
 class GameStateCompressed:
-    '''
-    Compressed copy of the game state, for easier storage for path planning.
-    '''
+	'''
+	Compressed copy of the game state, for easier storage for path planning.
+	'''
 
-    def __init__(
-        self,
-        serialized: bytes,
-        ghostPlans: dict[GhostColors, Directions]
-    ) -> None:
-        '''
-        Construct a new compressed game state object
-        '''
+	def __init__(
+		self,
+		serialized: bytes,
+		ghostPlans: dict[GhostColors, Directions]
+	) -> None:
+		'''
+		Construct a new compressed game state object
+		'''
 
-        # Serialization of the game state, in bytes
-        self.serialized: bytes = serialized
+		# Serialization of the game state, in bytes
+		self.serialized: bytes = serialized
 
-        # Store tentative ghost plans
-        self.ghostPlans: dict[GhostColors, Directions] = ghostPlans
+		# Store tentative ghost plans
+		self.ghostPlans: dict[GhostColors, Directions] = ghostPlans
 
 class GameState:
     '''
@@ -704,6 +706,15 @@ class GameState:
         return (self.fruitSteps > 0) and (row == self.fruitLoc.row) and \
             (col == self.fruitLoc.col)
 
+    def bit_count(self, num):
+        count = 0
+        while num:
+            count += num & 1
+            num >>= 1
+        return count
+    
+    
+
     def numPellets(self) -> int:
         '''
         Helper function to compute how many pellets are left in the maze
@@ -972,19 +983,19 @@ class GameState:
         return True
 
 def compressGameState(state: GameState) -> GameStateCompressed:
-    '''
-    Function to compress the game state into a smaller object, for easier storage
-    '''
+	'''
+	Function to compress the game state into a smaller object, for easier storage
+	'''
 
-    return GameStateCompressed(state.serialize(), state.getGhostPlans())
+	return GameStateCompressed(state.serialize(), state.getGhostPlans())
 
 def decompressGameState(state: GameState, compressed: GameStateCompressed):
-    '''
-    Function to de-compress game state information for path planning
-    '''
+	'''
+	Function to de-compress game state information for path planning
+	'''
 
-    # Serialization (bytes) to state
-    state.update(compressed.serialized, lockOverride=True)
+	# Serialization (bytes) to state
+	state.update(compressed.serialized, lockOverride=True)
 
-    # Unpack the ghost plans
-    state.updateGhostPlans(compressed.ghostPlans)
+	# Unpack the ghost plans
+	state.updateGhostPlans(compressed.ghostPlans)
