@@ -493,7 +493,7 @@ class DecisionModule:
 
                     expected = next_move_in_direction(self._last_pos, self._last_action)
 
-                    if expected == self.state.pacmanLoc:
+                    if expected.row == self.state.pacmanLoc.row and expected.col == self.state.pacmanLoc.col:
                         # positions line up again → clear any mismatch timer
                         self._inconsistency_start = None
 
