@@ -493,13 +493,13 @@ class DecisionModule:
                     # print("last", self._last_pos.row, self._last_pos.col )
                     # print("pac", self.state.pacmanLoc.row,self.state.pacmanLoc.col )
                     expected = next_move_in_direction(self._last_pos, self._last_action)
-                    print(expected.row, expected.col)
-                    print("last", self._last_pos.row, self._last_pos.col )
-                    print(self._last_action)
-                    print("pac", self.state.pacmanLoc.row,self.state.pacmanLoc.col )
+                    # print(expected.row, expected.col)
+                    # print("last", self._last_pos.row, self._last_pos.col )
+                    # print(self._last_action)
+                    # print("pac", self.state.pacmanLoc.row,self.state.pacmanLoc.col )
                     if expected.row == self.state.pacmanLoc.row and expected.col == self.state.pacmanLoc.col:
                         # positions line up again → clear any mismatch timer
-                        print("clear")
+                        # print("clear")
                         self._inconsistency_start = None
 
                     else:  # mismatch
