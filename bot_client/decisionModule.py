@@ -21,7 +21,7 @@ shouldRunElec = "-elec" in sys.argv
 showPrintStatements = "-debug" in sys.argv
 
 
-DISTANCE_THRESHOLD = 6
+DISTANCE_THRESHOLD = 8
 
 ALL_DIRECTIONS = [
     Directions.UP,
@@ -327,7 +327,7 @@ class DecisionModule:
             ghost_plans = []
             for g in self.state.ghosts:
                 g.guessPlan()  # sets g.plannedDirection internally
-                if g.plannedDirection is not None:
+                if g.plannedDirection is not None and not g.isFrightened:
                     ghost_plans.append(next_move_in_direction(g.location, g.plannedDirection))
 
 
@@ -347,11 +347,12 @@ class DecisionModule:
                 return self.state.pacmanLoc
 
             normal_ghosts = list(self.target.get_normal_ghosts()) #[g for g in self.state.ghosts if not g.isFrightened() and not g.spawning]
-            if normal_ghosts:
+            if normal_ghosts and ghost_plans:
                 best_move = max(
                     valid_moves,
                     key=lambda move: min(
-                        move.distance_to(g.location) for g in normal_ghosts
+                        move.distance_to(planned_loc) for planned_loc in ghost_plans
+                        #move.distance_to(g.location) for g in normal_ghosts
                     ),
                 )
 
@@ -461,7 +462,7 @@ class DecisionModule:
         stationary_count = 0
         STATIONARY_MAX_T = 1.0
         prev_loc = None
-
+        # end_time = 0
         while self.state.isConnected():
             if self.state.gameMode == GameModes.PAUSED.value:
                 # print("paused")
@@ -473,6 +474,8 @@ class DecisionModule:
 			# 	continue
             
             self.state.lock()
+            # start_time = time.time() 
+            # print(end_time-start_time)
             for cluster in self.heuristic._clusters:
                 cluster.update_magnitude(self.state)
             # Act with the given agent
@@ -529,6 +532,7 @@ class DecisionModule:
                 print(next_move)
             else:
                 self.state.queueAction(1, next_move)
-
+            # end_time = time.time() 
+            # print(end_time-start_time)
             self.state.unlock()
             await asyncio.sleep(0.03)

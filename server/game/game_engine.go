@@ -98,6 +98,8 @@ func (ge *GameEngine) RunLoop() {
 	// Flag to keep track of whether the last iteration of the loop was a tick
 	justTicked := true
 
+	// readLoopStart := time.Now()
+	// updateLoopStart := time.Now()
 	for {
 
 		/*
@@ -105,6 +107,9 @@ func (ge *GameEngine) RunLoop() {
 			these steps as they were already done during the first paused tick
 		*/
 		if justTicked && ge.state.updateReady() {
+			// updateLoopEnd := time.Since(updateLoopStart)
+			// log.Printf("\033[34mDEBUG: Time update loop: %s\033[0m", updateLoopEnd)
+
 			/* STEP 1: Update the ghost positions if necessary */
 
 			// Update all ghosts at once
@@ -132,6 +137,7 @@ func (ge *GameEngine) RunLoop() {
 
 			// Plan the next ghost moves
 			ge.state.planAllGhosts()
+			// updateLoopStart = time.Now()
 		}
 
 		/* STEP 3: Serialize the current game state to the output buffer */
@@ -161,9 +167,12 @@ func (ge *GameEngine) RunLoop() {
 		/* STEP 5: Read the input channel and update the game state accordingly */
 	read_loop:
 		for {
+
 			select {
 			// If we get a message from the web broker, handle it
 			case msg := <-ge.webInputCh:
+				// readLoopEnd := time.Since(readLoopStart)
+				// log.Printf("\033[34mDEBUG: Time read loop: %s\033[0m", readLoopEnd)
 				rst := ge.state.interpretCommand(msg)
 				if rst { // Reset if necessary
 					ge.state = newGameState()
@@ -172,9 +181,11 @@ func (ge *GameEngine) RunLoop() {
 					ge.state.planAllGhosts()
 					justTicked = true
 				}
+				// readLoopStart = time.Now()
 			default:
 				break read_loop
 			}
+
 		}
 
 		/* STEP 6: Update the game state for the next tick */
