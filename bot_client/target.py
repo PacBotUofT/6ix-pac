@@ -110,7 +110,7 @@ class TargetSelector:
                 closest_ghost = self.get_closest_ghost(normal_ghosts)
 
                 # Condition: If two or more ghosts are in the cluster, trigger superpellet mode.
-                if len(ghosts_in_cluster) >= 2:
+                if len(ghosts_in_cluster) >= 3:
                     if self.state.gameMode == GameModes.CHASE and list(self.get_available_super_pellets()):
                         # self.state.blockPellets = False
                         self.state.blockSuper = False
@@ -144,10 +144,10 @@ class TargetSelector:
                 # print("Closest ghost:", closest_ghost.color)
                 if (
                     self.state.pacmanLoc.distance_to(closest_ghost.location)
-                    > closest_ghost.frightSteps * 0.95
+                    <= closest_ghost.frightSteps * 0.8
                 ):
-                    return None
-                return closest_ghost.location
+                    #return None
+                    return closest_ghost.location
             # except ValueError as v:
             #     print(f"Error in finding closest ghost: {v}")
             # else:
