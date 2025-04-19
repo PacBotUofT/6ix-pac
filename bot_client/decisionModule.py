@@ -32,6 +32,9 @@ ALL_DIRECTIONS = [
 
 SUPER_PELLET_POSITIONS: list[tuple[int, int]] = [(3, 1), (3, 26), (23, 1), (23, 26)]
 
+def _dir_between(a: Location, b: Location) -> Directions:
+    """World‑space direction going from a → b (NONE if same square)."""
+    return location_to_direction(a, b, orientation=0)   # no rotation
 
 class DecisionModule:
     """
@@ -59,6 +62,12 @@ class DecisionModule:
         self.next_queued_action = None
         self.last_queued_action = None
         self.sent = False
+        
+        
+        self._last_pos      : Location | None = None
+        self._last_action   : Directions | None = None   # action **after** rotation,
+        self._inconsistency_start : float | None = None
+        self._TIME_TOL      = 3        # 250 ms ≈ 8 game ticks
         
         # self.agent = PacbotAgent(self.state)
 
@@ -371,11 +380,11 @@ class DecisionModule:
         path = self._algo(start, target_location)
         if path is not None and len(path) > 0:
             _move = path[0]
-            move = location_to_direction(start, _move)
+            move = location_to_direction(start, _move, self.state.orientation )
             return move
 
         fallback = self._get_away_from_ghosts_when_cant_find_pellets()
-        return location_to_direction(start, fallback)
+        return location_to_direction(start, fallback, self.state.orientation)
         # return Directions.NONE
 
 
@@ -474,6 +483,38 @@ class DecisionModule:
 			# 	continue
             
             self.state.lock()
+            
+            if(self.state.lastlive != self.state.currLives):
+                self.state.lastlive = self.state.currLives
+                self.state.orientation = 0
+            else:
+                now = time.time()
+                if self._last_action is not None and self._last_pos is not None:
+
+                    expected = next_move_in_direction(self._last_pos, self._last_action)
+
+                    if expected == self.state.pacmanLoc:
+                        # positions line up again → clear any mismatch timer
+                        self._inconsistency_start = None
+
+                    else:  # mismatch
+                        if self._inconsistency_start is None:
+                            self._inconsistency_start = now       # start the timer
+                        elif now - self._inconsistency_start >= self._TIME_TOL:
+                            # mismatch has lasted long enough → adjust orientation
+                            observed_dir = _dir_between(self._last_pos, self.state.pacmanLoc)
+                            if observed_dir != Directions.NONE:
+                                delta = (observed_dir.value - self._last_action.value) % 4
+                                if delta:
+                                    self.state.orientation = (self.state.orientation + delta) % 4
+                            else: 
+                                self.state.orientation = (self.state.orientation+1)%4
+                                    # if showPrintStatements:
+                                    #     print(f"[auto‑orient] corrected by {delta*90}°, "
+                                    #         f"new orientation = {self.state.orientation}")
+                            self._inconsistency_start = None   
+
+                
             # start_time = time.time() 
             # print(end_time-start_time)
             for cluster in self.heuristic._clusters:
@@ -534,5 +575,11 @@ class DecisionModule:
                 self.state.queueAction(1, next_move)
             # end_time = time.time() 
             # print(end_time-start_time)
+            
+            if isinstance(next_move, Directions):  
+                self._last_pos    = self.state.pacmanLoc
+                self._last_action = next_move
+                self._last_time   = now
+
             self.state.unlock()
             await asyncio.sleep(0.03)

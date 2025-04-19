@@ -595,6 +595,10 @@ class GameState:
             {"name": "bottom_right", "row_range": (mid_row, 31 - 1), "col_range": (mid_col, 28 - 1)},
         ]     
         
+        self.orientation = 0
+        self.lastlive = 3
+        # self.currlive = 0
+        
         self.current_cluster_index = None
         
     def point_in_cluster(self, point, cluster):
