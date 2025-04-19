@@ -64,10 +64,10 @@ class DecisionModule:
         self.sent = False
         
         
-        self._last_pos      : Location | None = None
+        self._last_pos    = Location(state)
         self._last_action   : Directions | None = None   # action **after** rotation,
         self._inconsistency_start : float | None = None
-        self._TIME_TOL      = 3        # 250 ms ≈ 8 game ticks
+        self._TIME_TOL      = 3       
         
         # self.agent = PacbotAgent(self.state)
 
@@ -490,11 +490,16 @@ class DecisionModule:
             else:
                 now = time.time()
                 if self._last_action is not None and self._last_pos is not None:
-
+                    # print("last", self._last_pos.row, self._last_pos.col )
+                    # print("pac", self.state.pacmanLoc.row,self.state.pacmanLoc.col )
                     expected = next_move_in_direction(self._last_pos, self._last_action)
-
+                    print(expected.row, expected.col)
+                    print("last", self._last_pos.row, self._last_pos.col )
+                    print(self._last_action)
+                    print("pac", self.state.pacmanLoc.row,self.state.pacmanLoc.col )
                     if expected.row == self.state.pacmanLoc.row and expected.col == self.state.pacmanLoc.col:
                         # positions line up again → clear any mismatch timer
+                        print("clear")
                         self._inconsistency_start = None
 
                     else:  # mismatch
@@ -503,8 +508,11 @@ class DecisionModule:
                         elif now - self._inconsistency_start >= self._TIME_TOL:
                             # mismatch has lasted long enough → adjust orientation
                             observed_dir = _dir_between(self._last_pos, self.state.pacmanLoc)
+                            print("error")
+                            print(observed_dir)
                             if observed_dir != Directions.NONE:
                                 delta = (observed_dir.value - self._last_action.value) % 4
+
                                 if delta:
                                     self.state.orientation = (self.state.orientation + delta) % 4
                             else: 
@@ -551,7 +559,10 @@ class DecisionModule:
             next_move = (
                 self.hc_move if self.hc_move is not None else self._get_next_move()
             )
-
+            if isinstance(next_move, Directions):  
+                self._last_pos    = Location(self.state)
+                self._last_pos.row, self._last_pos.col = int(self.state.pacmanLoc.row), int(self.state.pacmanLoc.col)
+                self._last_action = next_move
             if shouldRunElec:
                 next_move = direction_to_elec_move(next_move)
 
@@ -576,10 +587,8 @@ class DecisionModule:
             # end_time = time.time() 
             # print(end_time-start_time)
             
-            if isinstance(next_move, Directions):  
-                self._last_pos    = self.state.pacmanLoc
-                self._last_action = next_move
-                self._last_time   = now
+
+                # self._last_time   = now
 
             self.state.unlock()
             await asyncio.sleep(0.03)

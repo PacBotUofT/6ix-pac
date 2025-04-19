@@ -8,13 +8,13 @@ def next_move_in_direction(
     new_location = Location(None)
 
     if direction == Directions.UP:
-        col += 1
-    elif direction == Directions.DOWN:
-        col -= 1
-    elif direction == Directions.LEFT:
         row -= 1
-    elif direction == Directions.RIGHT:
+    elif direction == Directions.DOWN:
         row += 1
+    elif direction == Directions.LEFT:
+        col -= 1
+    elif direction == Directions.RIGHT:
+        col += 1
 
     new_location.update((row << 8) | col)
 
